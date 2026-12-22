@@ -1,0 +1,120 @@
+"""Speelt het spel in een browser: antwoorden, bewaren, zonder internet, reservekopie en vaste knoppen."""
+import functools, http.server, pathlib, re, tempfile, threading
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+PUB = pathlib.Path(__file__).parent.parent / "public"
+MODES = ["plus", "min", "maal", "deel", "split", "leg", "te", "buur", "tien"]
+
+
+class Stil(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+def server(port=0):
+    s = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Stil, directory=str(PUB)))
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    return s
+
+
+def open_spel(browser, url, fouten):
+    g = browser.new_context(viewport={"width": 390, "height": 700}, accept_downloads=True).new_page()
+    g.on("pageerror", lambda e: fouten.append(str(e)))
+    g.on("request", lambda r: None if r.url.startswith((url, "data:", "blob:")) else fouten.append("extern: " + r.url))
+    g.goto(url)
+    g.wait_for_selector("#go:visible")
+    return g
+
+
+def main():
+    srv, fouten = server(), []
+    port = srv.server_address[1]
+    url = f"http://127.0.0.1:{port}/"
+    with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
+        foto, kopie = f"{tmp}/foto.jpg", f"{tmp}/kopie.json"
+        Image.new("RGB", (800, 600), "#4aa3d8").save(foto)
+        b = p.chromium.launch()
+        g = open_spel(b, url, fouten)
+        g.click("#gear")
+        g.set_input_files("#kidphoto", foto)
+        g.wait_for_selector("[data-act=kiddel]")
+        g.fill("#kidname", "Test")
+        g.set_input_files("#photo", foto)
+        g.wait_for_selector(".card")
+        g.fill("[data-f=name]", "Speeltuin")
+
+        # de knop blijft op dezelfde plaats, bij elke oefening en na elke fout
+        plaatsen = set()
+        for m in MODES:
+            g.check(f"[data-c=modes][value={m}]")
+            for x in MODES:
+                if x != m:
+                    g.uncheck(f"[data-c=modes][value={x}]")
+            g.click("[data-act=play]")
+            for _ in range(4):
+                if g.is_visible("#pad"):
+                    for k in ["del", "del", "del", "0", "0"]:
+                        g.click(f'[data-k="{k}"]')
+                plaatsen.add(round(g.evaluate("document.querySelector('#go').getBoundingClientRect().top")))
+                if g.inner_text("#go") == "Volgende":
+                    break
+                g.click("#go")
+            # terug naar de instellingen via de controlesom
+            g.click("#gear")
+            a, c = map(int, re.findall(r"\d+", g.inner_text("#sum")))
+            g.fill("#gatein", str(a * c))
+            g.click("#gateok")
+        assert len(plaatsen) == 1, plaatsen
+
+        g.check("[data-c=modes][value=plus]")
+        g.uncheck("[data-c=modes][value=tien]")
+        g.click("[data-act=play]")
+        voor = int(re.search(r"nog (\d+)", g.inner_text("#today"))[1])
+        juist = 0
+        while juist < 4:
+            n = re.findall(r"\d+", g.inner_text("#stage"))
+            if "Tel op" in g.inner_text("#ask"):
+                for x in str(int(n[0]) + int(n[1])):
+                    g.click(f'[data-k="{x}"]')
+                g.click("#go")
+                assert g.get_attribute("#say", "class") == "ok"
+                juist += 1
+            g.click("#go")
+        stand = g.inner_text("#today")
+        assert int(re.search(r"nog (\d+)", stand)[1]) == voor - 4, stand
+
+        g.wait_for_timeout(800)
+        g.reload()
+        g.wait_for_selector("#go:visible")
+        assert g.inner_text("#today") == stand and "Test" in g.inner_text("#title")
+
+        srv.shutdown()
+        srv.server_close()
+        g.reload()
+        g.wait_for_selector("#go:visible")
+        assert g.inner_text("#today") == stand, "werkt niet zonder internet"
+        srv = server(port)
+
+        g.click("#gear")
+        a, c = map(int, re.findall(r"\d+", g.inner_text("#sum")))
+        g.fill("#gatein", str(a * c))
+        g.click("#gateok")
+        with g.expect_download() as d:
+            g.click("[data-act=export]")
+        d.value.save_as(kopie)
+        k = open_spel(b, url, fouten)
+        k.click("#gear")
+        k.set_input_files("#import", foto)
+        k.wait_for_function("document.querySelector('#bknote').textContent.includes('kon niet')")
+        k.set_input_files("#import", kopie)
+        k.wait_for_selector(".card")
+        assert k.input_value("#kidname") == "Test" and k.input_value("[data-f=name]") == "Speeltuin"
+        b.close()
+    srv.shutdown()
+    assert not fouten, fouten
+    print("Alles in orde")
+
+
+if __name__ == "__main__":
+    main()
