@@ -14,7 +14,9 @@ Open daarna http://localhost:8000.
 
 ## Online zetten
 
-Zet de inhoud van `public/` op een webadres met https. Er is geen bouwstap. Open het adres op een iPhone of iPad in Safari en kies "Zet op beginscherm". Vul de naam en foto's pas daarna in, via het icoon.
+Elke wijziging op `main` gaat na een geslaagde test vanzelf online via GitHub Pages (`.github/workflows/online.yml`). Daarvoor moet de repository openbaar zijn en moet bij Settings > Pages de bron op "GitHub Actions" staan. De pagina om te delen is `uitleg.html`.
+
+Een andere webruimte met https kan ook: zet de inhoud van `public/` daar. Er is geen bouwstap. Open het adres op een iPhone of iPad in Safari en kies "Zet op beginscherm". Vul de naam en foto's pas daarna in, via het icoon.
 
 Verander het webadres later liever niet: de gegevens op elk toestel horen bij dat adres.
 
@@ -23,6 +25,6 @@ Verander het webadres later liever niet: de gegevens op elk toestel horen bij da
     pip install playwright pillow && playwright install chromium
     python3 tests/test_spel.py
 
-## Lettertypes
+## Licentie
 
-Andika en Baloo 2, onder de licenties in `public/LICENSE-*.txt`.
+Het spel valt onder de MIT-licentie, zie `LICENSE`. De lettertypes Andika en Baloo 2 vallen onder hun eigen licenties in `public/LICENSE-*.txt`.

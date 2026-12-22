@@ -2,7 +2,6 @@
 <html lang="nl-BE"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>De Getallenstraat</title>
-<meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
@@ -256,6 +255,7 @@ function settings(){const y=scrollY;if($('set').contains(document.activeElement)
   <h2>Nog te oefenen</h2><p>${p.miss.length?p.miss.map(esc).join(', '):'Hier komen de vragen waar het de eerste keer misging.'}</p>
   <h2>Reservekopie</h2><p>Alles staat alleen op dit toestel. Bewaar af en toe een kopie, bijvoorbeeld in iCloud Drive. Met die kopie kun je ook verder spelen op een ander toestel.</p>
   <div class="acts"><button data-act="export">Reservekopie bewaren</button><label class="file">Reservekopie terugzetten<input type="file" id="import" accept=".json,application/json"></label></div><p style="margin-top:8px">Terugzetten vervangt alles wat nu op dit toestel staat.</p><p id="bknote" class="warn" role="status"></p>
+  <p style="margin-top:18px"><a href="uitleg.html" style="color:var(--one)">Uitleg voor ouders</a></p>
   <div class="acts"><button class="main" data-act="play">Naar het spel</button></div>`;scrollTo(0,y);
 }
 const status=r=>full(r)?'De beloning is verdiend.':`${r.got.length} van ${total(r)} stukjes verdiend.`;
