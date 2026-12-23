@@ -45,8 +45,10 @@ header{background:#12667c;color:#fff;padding:7px 16px;height:58px}#kid{width:42p
 .big{font-size:clamp(34px,9vw,52px);line-height:1.1;overflow-wrap:anywhere}
 .row{display:flex;justify-content:center;gap:10px;align-items:center}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
-.col{background:var(--bg);border-radius:14px;padding:6px}.tens{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,2fr);align-items:center}.tens .two{margin:0}
-.col b{display:block}.t{color:var(--ten)}.e{color:var(--one)}
+.col{border-radius:14px;padding:6px}.tens{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,2fr);align-items:center}.tens .two{margin:0}
+.col b{display:block}
+/* tientallen groen, eenheden geel, ook in het donkere thema */
+.t,.e{color-scheme:light;color:var(--ink);background:#a5dfae}.e{background:#ffe066}b.t,b.e{border-radius:6px;padding:0 5px}
 .blocks{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-content:end;height:84px;margin:4px 0}
 .rod,.cube{width:11px;height:80px;border-radius:3px;background:repeating-linear-gradient(var(--ten) 0 6.7px,var(--bg) 6.7px 8px)}
 .cube{width:22px;height:22px;background:var(--one)}
@@ -150,7 +152,7 @@ function draw(){
   prize();$('hint').innerHTML='';tell('');$('go').hidden=false;$('go').textContent='Klaar';
   const{k,n,d,a}=s.q,where=d<0?'vóór':'na';$('pad').hidden=k==='leg';
   $('ask').textContent={leg:'Leg dit getal met tientallen en eenheden.',buur:`Welk getal woont er net ${where} ${n}?`,tien:`Welk tiental woont er ${where} ${n}?`,te:`Splits ${n} in tientallen en eenheden.`,split:`Wat hoort erbij om ${n} te maken?`,plus:'Tel op. Hoeveel is het samen?',min:'Trek af. Hoeveel blijft er over?',maal:'Hoeveel is dit samen?',deel:'Hoeveel is dit?'}[k];
-  const slot=i=>`<button class="slot big" data-slot="${i}" aria-label="Antwoord"></button>`,home=x=>`<div class="home"><i></i>${x}</div>`,te=f=>`<div class="two">${['t','e'].map((c,i)=>`<div class="col"><b class="${c}">${i?'Eenheden':'Tientallen'}</b>${f(i)}</div>`).join('')}</div>`,big=x=>`<div class="big">${x}</div>`;
+  const slot=i=>`<button class="slot big" data-slot="${i}" aria-label="Antwoord"></button>`,home=x=>`<div class="home"><i></i>${x}</div>`,te=f=>`<div class="two">${['t','e'].map((c,i)=>`<div class="col ${c}"><b>${i?'Eenheden':'Tientallen'}</b>${f(i)}</div>`).join('')}</div>`,big=x=>`<div class="big">${x}</div>`;
   $('stage').innerHTML=k==='leg'?`<div class="row"><div class="big"${word(n).length>9?' style="font-size:26px;white-space:nowrap"':''}>${word(n)}</div><button data-say>Luister</button></div>`+te(i=>`<div id="b${i}"></div><div class="step"><button data-add="${i},-1" aria-label="Eentje minder">−</button><span class="big" id="c${i}"></span><button data-add="${i},1" aria-label="Eentje meer">+</button></div>`)
   :k==='te'?`<div class="tens">${big(n)}${te(slot)}</div>`:k==='maal'||k==='deel'||som(k)?`<div class="row">${big(name(s.q)+' =')}${slot(0)}</div>`
   :k==='split'?`<div class="split"><i></i>${big(n)}<div><div>${(d<0?[slot(0),big(a)]:[big(a),slot(0)]).join('')}</div></div></div>`
@@ -192,7 +194,7 @@ function help(q,a){
   const t=q.n/10|0,e=q.n%10;
   if(q.k==='leg')return`<p>${q.n<10?`Er zijn <b class="t">geen tientallen</b>.`:q.n<20?`<b>${word(q.n)}</b> is <b class="t">10</b> en nog <b class="e">${e}</b>.`:`Je hoort <b class="t">${T[t]}</b>${e?` en <b class="e">${U[e]}</b>`:' en geen eenheden'}. Leg eerst <b class="t">${t*10}</b>.`}</p>`;
   if(som(q.k)){if(q.n>20)return jump(q);const keep=q.k==='plus'?q.a:q.n-q.a;return(q.k==='plus'?`<p>${q.a} volle en ${q.n-q.a} open rondjes. Hoeveel samen?</p>`:`<p>De ${q.a} open rondjes gaan weg. Hoeveel volle blijven er?</p>`)+dots(Math.ceil(q.n/10),r=>Math.min(10,q.n-r*10),(r,c)=>r*10+c<keep?'':'o')}
-  if(q.k==='te')return`<div class="two">${blocks(t,e).join('')}</div>`;
+  if(q.k==='te')return`<div class="two">${blocks(t,e).map((b,i)=>`<div class="col ${'te'[i]}">${b}</div>`).join('')}</div>`;
   if(q.k==='maal'||q.k==='deel')return`<p>${q.k==='maal'?`${pl(q.a,'rij','rijen')} van ${q.n}. Tel ze samen.`:`Rijen van ${q.n}. Hoeveel rijen zijn er?`}</p>`+dots(q.a,()=>q.n);
   if(q.k==='split'){if(q.n<=20)return'<p>Tel de open rondjes.</p>'+dots(Math.ceil(q.n/10),r=>Math.min(10,q.n-r*10),(r,c)=>r*10+c<q.a?'':'o');
     const z=Math.ceil(q.a/10)*10;return`<p>${z>q.a&&z<q.n?`Spring van ${q.a} naar ${z}, en dan van ${z} naar ${q.n}. Tel je sprongen samen.`:`Ga op de getallenlijn van ${q.a} naar ${q.n}. Hoe groot is die sprong?`}</p>`}
