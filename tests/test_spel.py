@@ -1,5 +1,5 @@
-"""Speelt het spel in een browser: antwoorden, bewaren, zonder internet, reservekopie, vaste knoppen, kerstgroet en nieuwtje."""
-import functools, http.server, pathlib, re, tempfile, threading
+"""Speelt het spel in een browser: antwoorden, bewaren, zonder internet, reservekopie, vaste knoppen, kerstgroet, nieuwtje en talen."""
+import functools, http.server, json, pathlib, re, tempfile, threading
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
@@ -42,8 +42,10 @@ def server(port=0):
     return s
 
 
-def open_spel(browser, url, fouten, dag="2026-06-15"):
-    g = browser.new_context(viewport={"width": 390, "height": 700}, accept_downloads=True, timezone_id="Europe/Brussels").new_page()
+def open_spel(browser, url, fouten, dag="2026-06-15", taal="nl-BE", zone="Europe/Brussels", stand=None, breed=390):
+    g = browser.new_context(viewport={"width": breed, "height": 700}, accept_downloads=True, locale=taal, timezone_id=zone).new_page()
+    if stand:
+        g.add_init_script(f"localStorage.getItem('getallenstraat2') || localStorage.setItem('getallenstraat2', {json.dumps(stand)!r})")
     # vaste dag, zodat de test ook op 25 december hetzelfde doet
     g.clock.install(time=f"{dag}T09:00:00+01:00")
     g.on("pageerror", lambda e: fouten.append(str(e)))
@@ -51,6 +53,58 @@ def open_spel(browser, url, fouten, dag="2026-06-15"):
     g.goto(url)
     g.wait_for_selector("#go:visible")
     return g
+
+
+def poort(g):
+    a, c = map(int, re.findall(r"\d+", g.inner_text("#sum")))
+    g.fill("#gatein", str(a * c))
+    g.click("#gateok")
+
+
+def knop_vast(g, volgende, poortje=True):
+    """Start in de instellingen: speel elke oefening fout tot het antwoord verschijnt. De knop mag nooit verspringen."""
+    plaatsen = set()
+    for m in MODES:
+        g.check(f"[data-c=modes][value={m}]")
+        for x in MODES:
+            if x != m:
+                g.uncheck(f"[data-c=modes][value={x}]")
+        g.click("[data-act=play]")
+        for _ in range(4):
+            if g.is_visible("#pad"):
+                for k in ["del", "del", "del", "0", "0"]:
+                    g.click(f'[data-k="{k}"]')
+            plaatsen.add(round(g.evaluate("document.querySelector('#go').getBoundingClientRect().top")))
+            if g.inner_text("#go") == volgende:
+                break
+            g.click("#go")
+        g.click("#gear")
+        if poortje:
+            poort(g)
+    assert len(plaatsen) == 1, plaatsen
+
+
+def talen(b, url, fouten):
+    """Het spel volgt de taal van het toestel, wie al speelde houdt Nederlands, en de keuze in de instellingen wint."""
+    for taal, zone, gear in [("fr-FR", "Europe/Brussels", "Réglages"), ("en-US", "Europe/Brussels", "Settings"), ("nl-NL", "Europe/Paris", "Instellingen"),
+                             ("tr-TR", "Europe/Brussels", "Instellingen"), ("tr-TR", "Europe/Istanbul", "Settings")]:
+        assert open_spel(b, url, fouten, taal=taal, zone=zone).inner_text("#gear") == gear, (taal, zone)
+    oud = {"t": 1, "set": {"modes": ["leg"], "sum": 20}, "rewards": [], "kid": {"name": "", "asset": ""}}
+    assert open_spel(b, url, fouten, taal="fr-BE", stand=oud).inner_text("#gear") == "Instellingen"
+    for taal, volgende, lang in [("fr-BE", "Suivant", "fr-BE"), ("en-GB", "Next", "en-GB")]:
+        g = open_spel(b, url, fouten, taal=taal, breed=360)
+        g.click("#gear")
+        knop_vast(g, volgende, False)
+        assert g.evaluate("document.documentElement.lang") == lang
+        assert g.evaluate("document.documentElement.scrollWidth") <= 360
+        g.select_option("#taal", "nl")
+        assert g.inner_text("#gear") == "Naar het spel" and "Wie speelt er?" in g.inner_text("#set")
+        g.wait_for_timeout(500)
+        g.reload()
+        g.wait_for_selector("#go:visible")
+        assert g.inner_text("#gear") == "Instellingen", "taalkeuze niet bewaard"
+        g.click("#gear")
+        assert g.input_value("#taal") == "nl"
 
 
 def main():
@@ -71,27 +125,7 @@ def main():
         g.fill("[data-f=name]", "Speeltuin")
 
         # de knop blijft op dezelfde plaats, bij elke oefening en na elke fout
-        plaatsen = set()
-        for m in MODES:
-            g.check(f"[data-c=modes][value={m}]")
-            for x in MODES:
-                if x != m:
-                    g.uncheck(f"[data-c=modes][value={x}]")
-            g.click("[data-act=play]")
-            for _ in range(4):
-                if g.is_visible("#pad"):
-                    for k in ["del", "del", "del", "0", "0"]:
-                        g.click(f'[data-k="{k}"]')
-                plaatsen.add(round(g.evaluate("document.querySelector('#go').getBoundingClientRect().top")))
-                if g.inner_text("#go") == "Volgende":
-                    break
-                g.click("#go")
-            # terug naar de instellingen via de controlesom
-            g.click("#gear")
-            a, c = map(int, re.findall(r"\d+", g.inner_text("#sum")))
-            g.fill("#gatein", str(a * c))
-            g.click("#gateok")
-        assert len(plaatsen) == 1, plaatsen
+        knop_vast(g, "Volgende")
 
         g.check("[data-c=modes][value=plus]")
         g.uncheck("[data-c=modes][value=tien]")
@@ -125,9 +159,7 @@ def main():
         srv = server(port)
 
         g.click("#gear")
-        a, c = map(int, re.findall(r"\d+", g.inner_text("#sum")))
-        g.fill("#gatein", str(a * c))
-        g.click("#gateok")
+        poort(g)
         with g.expect_download() as d:
             g.click("[data-act=export]")
         d.value.save_as(kopie)
@@ -200,6 +232,8 @@ def main():
         assert not x.is_visible("#wat")
         x.click("#naarjarig")
         Stil.dienst = ""
+
+        talen(b, url, fouten)
 
         # een nieuwe versie is er meteen bij de volgende start, en ook als de app openstond op de achtergrond
         def geinstalleerd():
