@@ -351,7 +351,7 @@ const SLEE=`<svg viewBox="0 0 640 220" aria-hidden="true"><path d="M196 128Q300 
 function bellen(sec){
   const a=new(window.AudioContext||window.webkitAudioContext),t0=a.currentTime+.05,g=a.createGain(),b=a.createBuffer(1,a.sampleRate*.4,a.sampleRate),x=b.getChannelData(0);a.resume();
   for(let k=0;k<16;k++){const f=2600+k*330+rnd(200),van=rnd(35)/1000*a.sampleRate|0,uit=.05+rnd(60)/1000;for(let i=van;i<x.length;i++){const u=(i-van)/a.sampleRate;x[i]+=Math.sin(6.2832*f*u)*Math.exp(-u/uit)*Math.min(1,u*900)/16}}
-  g.connect(a.destination);g.gain.setValueAtTime(.22,t0);g.gain.setValueAtTime(.28,t0+4.7);g.gain.linearRampToValueAtTime(.95,t0+5.8);g.gain.linearRampToValueAtTime(.001,t0+sec);
+  g.connect(a.destination);g.gain.setValueAtTime(.22,t0);g.gain.setValueAtTime(.28,t0+4);g.gain.linearRampToValueAtTime(.95,t0+5.2);g.gain.linearRampToValueAtTime(.001,t0+sec);
   for(let i=0;i*.26<sec-.4;i++){const n=a.createBufferSource(),v=a.createGain();n.buffer=b;n.playbackRate.value=[1,.94,1.04,.97][i%4];v.gain.value=i%2?.55:1;n.connect(v).connect(g);n.start(t0+i*.26)}
   return()=>{g.gain.cancelScheduledValues(0);g.gain.setTargetAtTime(0,a.currentTime,.12);setTimeout(()=>a.close(),700)};
 }
