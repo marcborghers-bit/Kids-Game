@@ -136,8 +136,17 @@ def proef(url, api):
             g.click("[data-jarig=deel]")
             g.wait_for_selector("[data-jarig=stop]")
 
+        al_open, wacht_af = spel(), spel()
+        al_open.wait_for_timeout(500)
         noor = spel()
         deel(noor, "Noor", md)
+        # een spel dat al openstond, krijgt de vraag ook zonder herladen: bij het terugkeren of na enkele minuten
+        al_open.clock.fast_forward(61000)
+        assert not al_open.is_visible("#feest")
+        al_open.evaluate("dispatchEvent(new Event('focus'))")
+        al_open.wait_for_selector("#feest:visible")
+        wacht_af.clock.fast_forward(301000)
+        wacht_af.wait_for_selector("#feest:visible")
         assert vraag("/vandaag")[1]["jarigen"][0].keys() == {"id", "naam"}, "te veel gegevens zichtbaar"
         # wie morgen jarig is, is vandaag niet te zien
         assert vraag("/delen", sleutel=S(2), naam="Lou", dag=morgen)[0] == 200

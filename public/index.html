@@ -445,7 +445,8 @@ const JARIG={
     await api('/melding',{sleutel:sleutel(),endpoint:a.endpoint});p.jarig.meld=true;return'Meldingen staan aan.'}),
   uit:doe('Even geduld…',async()=>{await meldUit();p.jarig.meld=false;return'Meldingen staan uit.'})
 };
-document.addEventListener('visibilitychange',haal);
+// ook als het spel al openstond: op een computer blijft een venster zichtbaar als je naar een ander venster gaat
+document.addEventListener('visibilitychange',haal);addEventListener('focus',haal);setInterval(haal,3e5);
 
 /* start: wacht kort op de bewaarde gegevens, speel anders verder met wat op dit toestel staat */
 let kept=null;
