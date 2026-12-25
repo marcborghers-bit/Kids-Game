@@ -1,4 +1,4 @@
-"""Speelt het spel in een browser: antwoorden, bewaren, zonder internet, reservekopie en vaste knoppen."""
+"""Speelt het spel in een browser: antwoorden, bewaren, zonder internet, reservekopie, vaste knoppen en kerstgroet."""
 import functools, http.server, pathlib, re, tempfile, threading
 from PIL import Image
 from playwright.sync_api import sync_playwright
@@ -18,8 +18,10 @@ def server(port=0):
     return s
 
 
-def open_spel(browser, url, fouten):
-    g = browser.new_context(viewport={"width": 390, "height": 700}, accept_downloads=True).new_page()
+def open_spel(browser, url, fouten, dag="2026-06-15"):
+    g = browser.new_context(viewport={"width": 390, "height": 700}, accept_downloads=True, timezone_id="Europe/Brussels").new_page()
+    # vaste dag, zodat de test ook op 25 december hetzelfde doet
+    g.clock.install(time=f"{dag}T09:00:00+01:00")
     g.on("pageerror", lambda e: fouten.append(str(e)))
     g.on("request", lambda r: None if r.url.startswith((url, "data:", "blob:")) else fouten.append("extern: " + r.url))
     g.goto(url)
@@ -110,6 +112,21 @@ def main():
         k.set_input_files("#import", kopie)
         k.wait_for_selector(".card")
         assert k.input_value("#kidname") == "Test" and k.input_value("[data-f=name]") == "Speeltuin"
+
+        # de Kerstman komt alleen op 25 december, bij elke start, en verdwijnt na een tik of vanzelf
+        for dag in ["2026-12-24", "2026-12-26", "2026-11-25"]:
+            assert not open_spel(b, url, fouten, dag).is_visible("#xmas"), dag
+        x = open_spel(b, url, fouten, "2027-12-25")
+        assert "Vrolijk kerstfeest!" in x.inner_text("#xmas")
+        vraag = x.inner_text("#stage")
+        x.click("#xmas")
+        x.wait_for_selector("#xmas", state="hidden")
+        assert x.inner_text("#stage") == vraag
+        x.reload()
+        x.wait_for_selector("#xmas:visible")
+        x.wait_for_selector("#xmas", state="hidden", timeout=12000)
+        x.click("#gear")
+        assert x.is_visible("#set")
         b.close()
     srv.shutdown()
     assert not fouten, fouten

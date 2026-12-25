@@ -66,6 +66,16 @@ header{background:#12667c;color:#fff;padding:7px 16px;height:58px}#kid{width:42p
 #go{display:block;width:100%;min-height:50px;font-size:22px}
 #win{position:fixed;inset:0;z-index:5;background:#12667c;color:#fff;overflow:auto;text-align:center;padding:24px 16px;display:grid;align-content:center;justify-items:center;gap:12px}
 #win h2{font-size:38px;margin:0}#win p{margin:0;font-size:20px}#win .foto{width:min(100%,640px);max-height:52svh;object-fit:contain;border-radius:10px}#win .foto svg{width:100%;height:auto;aspect-ratio:1.7}#win .face{width:96px;height:96px;border-radius:50%;border:4px solid #ffd765;object-fit:cover}
+/* kerstgroet: enkel op 25 december, tik om verder te gaan */
+#xmas{position:fixed;inset:0;z-index:6;overflow:hidden;cursor:pointer;color:#fff;text-align:center;background:linear-gradient(#0b2f40,#12556a 45%,#3b8291 75%);transition:opacity .5s}#xmas.weg{opacity:0}
+#xmas .straat{position:absolute;bottom:0;left:50%;width:max(100%,760px);transform:translateX(-50%)}#xmas .straat svg{display:block;width:100%;aspect-ratio:1000/270}#xmas .straat svg>rect,#xmas .straat svg>rect+path{display:none}
+#xmas .wens{position:absolute;inset:9svh 16px auto;margin:0;font-size:clamp(34px,10vw,64px);line-height:1.1;font-weight:800;text-wrap:balance;overflow-wrap:anywhere;animation:wens .8s ease-out}
+#xmas .slee{position:absolute;top:36svh;left:50%;width:min(94vw,620px,80svh);translate:-50% 0;animation:slee 8s linear both}#xmas .slee svg{display:block;width:100%;overflow:visible;animation:wieg 1s ease-in-out infinite alternate}
+#xmas .vlok{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.85;animation:vlok linear infinite}
+@keyframes wens{from{opacity:0;transform:scale(.7)}}
+@keyframes slee{0%{transform:translate(calc(-50vw - 60%),9svh) rotate(-5deg)}35%{transform:translate(-7vw,0) rotate(-2deg)}65%{transform:translate(7vw,-1svh) rotate(-2deg)}100%{transform:translate(calc(50vw + 60%),-14svh) rotate(-9deg)}}
+@keyframes wieg{from{transform:translateY(-3%)}to{transform:translateY(3%)}}
+@keyframes vlok{to{transform:translate(24px,105svh)}}
 </style>
 <header><div class="bar"><img id="kid" alt="" hidden><h1 id="title">De Getallenstraat</h1><button id="gear">Instellingen</button></div></header>
 <div id="game">
@@ -73,6 +83,7 @@ header{background:#12667c;color:#fff;padding:7px 16px;height:58px}#kid{width:42p
 <main id="play"><p id="ask">Even laden…</p><section id="stage"></section><p id="say" aria-live="polite"></p><div id="dock"><div id="pad" hidden></div><button id="go" class="main" hidden>Klaar</button></div></main>
 </div>
 <div id="win" role="dialog" aria-modal="true" aria-label="Beloning verdiend" hidden></div>
+<div id="xmas" role="status" hidden></div>
 <style>
 #set{max-width:760px;margin:auto;padding:16px 16px 48px}#set p{margin:0 0 10px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 10px;border:2px solid var(--line);border-radius:12px;cursor:pointer}.chips label:has(:checked){background:var(--soft);border-color:var(--one)}
@@ -317,9 +328,27 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
 $('pad').innerHTML=[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${n}</button>`).join('')+'<button class="del" data-k="del">Wissen</button>';
 let wide=innerWidth;addEventListener('resize',()=>{if(innerWidth===wide)return;wide=innerWidth;if(view==='game'&&ready)prize()});
 
+/* kerstgroet: de Kerstman vliegt voorbij bij het openen op 25 december (datum van het toestel) */
+const deer=(x,y,nose)=>`<g transform="translate(${x} ${y})"><path d="M-24 8l-20 22-14-2M-16 12l-8 28-14 2M20 10l22 14 14-8M12 12l24 26 14-2" fill="none" stroke="#6b3f22" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M-32-6q-14-4-14-14 12 0 18 8Z" fill="#f7efe2"/><ellipse rx="35" ry="17" fill="#9a6237"/><path d="M14-8Q28-20 32-44L52-36Q48-8 30 8Z" fill="#9a6237"/><path d="M40-52q-8-14-2-30M36-68l-12-8M46-52q2-14 14-24M52-66l-2-14" fill="none" stroke="#e8cfa4" stroke-width="4.5" stroke-linecap="round"/><path d="M34-46l-14-4 10 12Z" fill="#7d4c29"/><ellipse cx="50" cy="-42" rx="19" ry="12" transform="rotate(14 50 -42)" fill="#9a6237"/><circle cx="50" cy="-46" r="2.8" fill="#23140c"/><circle cx="68" cy="-38" r="${nose?7:5}" fill="${nose?'#ff3b30':'#3a241c'}"/><path d="M20-14l24 14" stroke="#c8372d" stroke-width="8"/><circle cx="33" cy="-4" r="4.5" fill="#ffd765"/></g>`;
+const SLEE=`<svg viewBox="0 0 640 220" aria-hidden="true"><path d="M196 128Q300 150 372 118T520 100" fill="none" stroke="#ffd765" stroke-width="4"/>${deer(360,122)}${deer(516,104,1)}
+<path d="M20 112q-14-62 34-74 44 2 44 74Z" fill="#8a5a34"/><path d="M44 44q14 8 28-2" fill="none" stroke="#ffd765" stroke-width="5" stroke-linecap="round"/><g stroke="#ffd765" stroke-width="5"><path d="M76 66h34v40H76Z" fill="#2f8796"/><path d="M93 66v40"/></g>
+<path d="M104 134q-6-62 34-66 38 2 38 66Z" fill="#d8342a"/><path d="M160 88q22 4 38 26" fill="none" stroke="#d8342a" stroke-width="17" stroke-linecap="round"/><circle cx="200" cy="116" r="9" fill="#23404a"/><path d="M118 88Q98 76 92 48" fill="none" stroke="#d8342a" stroke-width="17" stroke-linecap="round"/><path d="M84 50l16-4" stroke="#fff" stroke-width="9" stroke-linecap="round"/><circle cx="90" cy="36" r="9" fill="#23404a"/>
+<circle cx="146" cy="50" r="23" fill="#f6c9a8"/><path d="M122 50q0 44 28 46 26-4 22-42-10 10-24 6-14 2-26-10Z" fill="#fff"/><path d="M146 66q7 7 14 0" fill="none" stroke="#b5443a" stroke-width="3" stroke-linecap="round"/><circle cx="162" cy="55" r="5" fill="#f0917c"/><circle cx="154" cy="46" r="2.8" fill="#23140c"/><path d="M122 36Q126 4 156 8q12 8 14 26Z" fill="#d8342a"/><path d="M150 8q-34-10-48 12" fill="none" stroke="#d8342a" stroke-width="11" stroke-linecap="round"/><circle cx="100" cy="23" r="9" fill="#fff"/><path d="M122 38q24-10 48-3" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+<path d="M4 92q18 2 22 18h150q26 0 28-22 2-16 18-14-2 60-34 88H40Q6 152 4 92Z" fill="#b3261e"/><path d="M4 92q18 2 22 18h150q26 0 28-22 2-16 18-14" fill="none" stroke="#ffd765" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 162v22M160 162v22M14 184h186q34 0 32-26" fill="none" stroke="#ffd765" stroke-width="7" stroke-linecap="round"/></svg>`;
+let greeted=false;
+function xmas(){
+  const d=new Date;if(greeted||!ready||view!=='game'||document.hidden||d.getMonth()!==11||d.getDate()!==25)return;greeted=true;
+  const e=$('xmas'),nm=p.kid.name;e.hidden=false;
+  e.innerHTML=`<div class="straat" aria-hidden="true">${STREET}</div>${times(36,i=>{const z=4+i%4*2;return`<i class="vlok" style="left:${i*37%100}%;width:${z}px;height:${z}px;animation-duration:${5+i%5}s;animation-delay:-${i*1.7%9}s"></i>`})}<p class="wens big">Vrolijk kerstfeest${nm?', '+esc(nm):''}!</p><div class="slee">${SLEE}</div>`;
+  const stop=()=>{clearTimeout(t);removeEventListener('keydown',toets,true);e.classList.add('weg');setTimeout(()=>{e.hidden=true;e.innerHTML=''},500)};
+  const toets=k=>{if(k.ctrlKey||k.metaKey||k.altKey||k.key.length>1&&!/^(Enter|Escape|Backspace)$/.test(k.key))return;k.preventDefault();k.stopPropagation();stop()};
+  const t=setTimeout(stop,8000);e.onclick=stop;addEventListener('keydown',toets,true);
+}
+document.addEventListener('visibilitychange',xmas); // ook als de app al van gisteren openstond
+
 /* start: wacht kort op de bewaarde gegevens, speel anders verder met wat op dit toestel staat */
 let kept=null;
-function open(){if(ready)return;ready=true;if(kept?.q&&!kept.done){s={...s,...kept};draw()}else{if(kept)s.count=kept.count||0;next()}if(kept?.view==='set')show('set')}
+function open(){if(ready)return;ready=true;if(kept?.q&&!kept.done){s={...s,...kept};draw()}else{if(kept)s.count=kept.count||0;next()}if(kept?.view==='set')show('set');xmas()}
 /* opslag op dit toestel (IndexedDB): 'stand' en foto's */
 let idb=null;
 const tx=(m,f)=>new Promise((ok,no)=>{const x=idb.transaction('k',m),q=f(x.objectStore('k'));x.oncomplete=()=>ok(q.result);x.onerror=x.onabort=()=>no(x.error)});
