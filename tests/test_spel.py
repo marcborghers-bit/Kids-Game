@@ -19,6 +19,11 @@ class Stil(http.server.SimpleHTTPRequestHandler):
             self.send_header("Content-Length", str(len(tekst)))
             self.end_headers()
             self.wfile.write(tekst)
+        elif self.path == "/dienst.js":  # deze test speelt zonder de online dienst, zie test_knuffels.py
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript")
+            self.end_headers()
+            self.wfile.write(b"self.DIENST='';")
         else:
             super().do_GET()
 

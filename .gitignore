@@ -2,3 +2,5 @@ __pycache__/
 *.zip
 getallenstraat-*.json
 .DS_Store
+.wrangler/
+node_modules/

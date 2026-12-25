@@ -17,11 +17,46 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
       - run: pip install playwright pillow && playwright install --with-deps chromium
       - run: python tests/test_spel.py
+      - run: python tests/test_knuffels.py
+
+  dienst:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: dienst
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Verjaardagsdienst online zetten
+        working-directory: dienst
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::notice::Geen Cloudflare-geheimen, de verjaardagsdienst wordt overgeslagen."; exit 0; fi
+          w="npx --yes wrangler@4.177.0"
+          nummer() { $w d1 list --json | jq -r '.[] | select(.name=="getallenstraat") | .uuid'; }
+          id=$(nummer)
+          if [ -z "$id" ]; then $w d1 create getallenstraat --jurisdiction=eu; id=$(nummer); fi
+          test -n "$id"
+          sed -i "s/^database_id = .*/database_id = \"$id\"/" wrangler.toml
+          $w d1 migrations apply getallenstraat --remote
+          $w deploy
+          # klopt het adres in het spel en werkt de database? Zo niet, dan gaat het spel niet online.
+          adres=$(sed -n "s/^self.DIENST='\(.*\)';/\1/p" ../public/dienst.js)
+          curl -sS --fail-with-body --retry 12 --retry-delay 10 --retry-all-errors -X POST -H 'Origin: https://marcborghers-bit.github.io' -H 'Content-Type: application/json' -d '{}' -o /dev/null "$adres/vandaag"
 
   online:
-    needs: test
+    needs: [test, dienst]
     # Alleen vanaf main, en pas als de repository openbaar is (vereist voor gratis Pages).
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !github.event.repository.private
     runs-on: ubuntu-latest
