@@ -113,12 +113,19 @@ def main():
         k.wait_for_selector(".card")
         assert k.input_value("#kidname") == "Test" and k.input_value("[data-f=name]") == "Speeltuin"
 
-        # de Kerstman komt alleen op 25 december, bij elke start, en verdwijnt na een tik of vanzelf
+        # de Kerstman komt alleen op 25 december, bij elke start, de eerste tik geeft geluid, de tweede sluit, anders verdwijnt hij vanzelf
         for dag in ["2026-12-24", "2026-12-26", "2026-11-25"]:
             assert not open_spel(b, url, fouten, dag).is_visible("#xmas"), dag
         x = open_spel(b, url, fouten, "2027-12-25")
         assert "Vrolijk kerstfeest!" in x.inner_text("#xmas")
         vraag = x.inner_text("#stage")
+        x.evaluate("""() => { window.gezegd = []; window.bel = 0;
+            speechSynthesis.speak = u => gezegd.push(u.text);
+            const s = AudioBufferSourceNode.prototype.start;
+            AudioBufferSourceNode.prototype.start = function (...a) { bel++; return s.apply(this, a) } }""")
+        x.click("#xmas button")
+        assert x.evaluate("gezegd") == ["Ho! Ho! Ho! Vrolijk kerstfeest!"] and x.evaluate("bel") > 10
+        assert x.is_visible("#xmas") and not x.is_visible("#xmas button")
         x.click("#xmas")
         x.wait_for_selector("#xmas", state="hidden")
         assert x.inner_text("#stage") == vraag

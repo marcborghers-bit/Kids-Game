@@ -66,11 +66,12 @@ header{background:#12667c;color:#fff;padding:7px 16px;height:58px}#kid{width:42p
 #go{display:block;width:100%;min-height:50px;font-size:22px}
 #win{position:fixed;inset:0;z-index:5;background:#12667c;color:#fff;overflow:auto;text-align:center;padding:24px 16px;display:grid;align-content:center;justify-items:center;gap:12px}
 #win h2{font-size:38px;margin:0}#win p{margin:0;font-size:20px}#win .foto{width:min(100%,640px);max-height:52svh;object-fit:contain;border-radius:10px}#win .foto svg{width:100%;height:auto;aspect-ratio:1.7}#win .face{width:96px;height:96px;border-radius:50%;border:4px solid #ffd765;object-fit:cover}
-/* kerstgroet: enkel op 25 december, tik om verder te gaan */
+/* kerstgroet: enkel op 25 december, tik voor geluid en nog eens om verder te gaan */
 #xmas{position:fixed;inset:0;z-index:6;overflow:hidden;cursor:pointer;color:#fff;text-align:center;background:linear-gradient(#0b2f40,#12556a 45%,#3b8291 75%);transition:opacity .5s}#xmas.weg{opacity:0}
 #xmas .straat{position:absolute;bottom:0;left:50%;width:max(100%,760px);transform:translateX(-50%)}#xmas .straat svg{display:block;width:100%;aspect-ratio:1000/270}#xmas .straat svg>rect,#xmas .straat svg>rect+path{display:none}
-#xmas .wens{position:absolute;inset:9svh 16px auto;margin:0;font-size:clamp(34px,10vw,64px);line-height:1.1;font-weight:800;text-wrap:balance;overflow-wrap:anywhere;animation:wens .8s ease-out}
+#xmas .wens{position:absolute;inset:9svh 16px auto;margin:0;font-size:clamp(24px,min(10vw,12svh),64px);line-height:1.1;font-weight:800;text-wrap:balance;overflow-wrap:anywhere;animation:wens .8s ease-out}
 #xmas .slee{position:absolute;top:36svh;left:50%;width:min(94vw,620px,80svh);translate:-50% 0;animation:slee 8s linear both}#xmas .slee svg{display:block;width:100%;overflow:visible;animation:wieg 1s ease-in-out infinite alternate}
+#xmas button{position:absolute;bottom:max(20px,env(safe-area-inset-bottom,0px));left:50%;translate:-50% 0;white-space:nowrap;font-size:22px;min-height:54px;padding:8px 24px;box-shadow:0 4px 0 #0b2f4066}
 #xmas .vlok{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.85;animation:vlok linear infinite}
 @keyframes wens{from{opacity:0;transform:scale(.7)}}
 @keyframes slee{0%{transform:translate(calc(-50vw - 60%),9svh) rotate(-5deg)}35%{transform:translate(-7vw,0) rotate(-2deg)}65%{transform:translate(7vw,-1svh) rotate(-2deg)}100%{transform:translate(calc(50vw + 60%),-14svh) rotate(-9deg)}}
@@ -335,14 +336,38 @@ const SLEE=`<svg viewBox="0 0 640 220" aria-hidden="true"><path d="M196 128Q300 
 <path d="M104 134q-6-62 34-66 38 2 38 66Z" fill="#d8342a"/><path d="M160 88q22 4 38 26" fill="none" stroke="#d8342a" stroke-width="17" stroke-linecap="round"/><circle cx="200" cy="116" r="9" fill="#23404a"/><path d="M118 88Q98 76 92 48" fill="none" stroke="#d8342a" stroke-width="17" stroke-linecap="round"/><path d="M84 50l16-4" stroke="#fff" stroke-width="9" stroke-linecap="round"/><circle cx="90" cy="36" r="9" fill="#23404a"/>
 <circle cx="146" cy="50" r="23" fill="#f6c9a8"/><path d="M122 50q0 44 28 46 26-4 22-42-10 10-24 6-14 2-26-10Z" fill="#fff"/><path d="M146 66q7 7 14 0" fill="none" stroke="#b5443a" stroke-width="3" stroke-linecap="round"/><circle cx="162" cy="55" r="5" fill="#f0917c"/><circle cx="154" cy="46" r="2.8" fill="#23140c"/><path d="M122 36Q126 4 156 8q12 8 14 26Z" fill="#d8342a"/><path d="M150 8q-34-10-48 12" fill="none" stroke="#d8342a" stroke-width="11" stroke-linecap="round"/><circle cx="100" cy="23" r="9" fill="#fff"/><path d="M122 38q24-10 48-3" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
 <path d="M4 92q18 2 22 18h150q26 0 28-22 2-16 18-14-2 60-34 88H40Q6 152 4 92Z" fill="#b3261e"/><path d="M4 92q18 2 22 18h150q26 0 28-22 2-16 18-14" fill="none" stroke="#ffd765" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 162v22M160 162v22M14 184h186q34 0 32-26" fill="none" stroke="#ffd765" stroke-width="7" stroke-linecap="round"/></svg>`;
+/* sleebelletjes, zelf berekend: één schudje, herhaald op het ritme van de rendieren; geeft een functie om te stoppen */
+function bellen(sec){
+  const a=new(window.AudioContext||window.webkitAudioContext),t0=a.currentTime+.05,g=a.createGain(),b=a.createBuffer(1,a.sampleRate*.4,a.sampleRate),x=b.getChannelData(0);a.resume();
+  for(let k=0;k<16;k++){const f=2600+k*330+rnd(200),van=rnd(35)/1000*a.sampleRate|0,uit=.05+rnd(60)/1000;for(let i=van;i<x.length;i++){const u=(i-van)/a.sampleRate;x[i]+=Math.sin(6.2832*f*u)*Math.exp(-u/uit)*Math.min(1,u*900)/16}}
+  g.connect(a.destination);g.gain.setValueAtTime(.2,t0);g.gain.linearRampToValueAtTime(.95,t0+sec*.5);g.gain.linearRampToValueAtTime(.001,t0+sec);
+  for(let i=0;i*.26<sec-.4;i++){const n=a.createBufferSource(),v=a.createGain();n.buffer=b;n.playbackRate.value=[1,.94,1.04,.97][i%4];v.gain.value=i%2?.55:1;n.connect(v).connect(g);n.start(t0+i*.26)}
+  return()=>{g.gain.cancelScheduledValues(0);g.gain.setTargetAtTime(0,a.currentTime,.12);setTimeout(()=>a.close(),700)};
+}
+/* lage, trage stem. De naam alleen met een stem op het toestel zelf: andere stemmen sturen de tekst naar een server. */
+function hoho(nm){
+  const vs=speechSynthesis.getVoices().filter(v=>/^nl/i.test(v.lang)),man=v=>/xander|frank|maarten|\bbart|arnaud|\bmale/i.test(v.name);
+  const v=vs.find(v=>v.localService&&man(v))||vs.find(v=>v.localService)||vs.find(man)||vs[0],u=new SpeechSynthesisUtterance(`Ho! Ho! Ho! Vrolijk kerstfeest${nm&&v?.localService?', '+nm:''}!`);
+  u.lang=v?.lang||'nl-BE';if(v)u.voice=v;u.pitch=.4;u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u);
+}
 let greeted=false;
 function xmas(){
   const d=new Date;if(greeted||!ready||view!=='game'||document.hidden||d.getMonth()!==11||d.getDate()!==25)return;greeted=true;
   const e=$('xmas'),nm=p.kid.name;e.hidden=false;
   e.innerHTML=`<div class="straat" aria-hidden="true">${STREET}</div>${times(36,i=>{const z=4+i%4*2;return`<i class="vlok" style="left:${i*37%100}%;width:${z}px;height:${z}px;animation-duration:${5+i%5}s;animation-delay:-${i*1.7%9}s"></i>`})}<p class="wens big">Vrolijk kerstfeest${nm?', '+esc(nm):''}!</p><div class="slee">${SLEE}</div>`;
-  const stop=()=>{clearTimeout(t);removeEventListener('keydown',toets,true);e.classList.add('weg');setTimeout(()=>{e.hidden=true;e.innerHTML=''},500)};
-  const toets=k=>{if(k.ctrlKey||k.metaKey||k.altKey||k.key.length>1&&!/^(Enter|Escape|Backspace)$/.test(k.key))return;k.preventDefault();k.stopPropagation();stop()};
-  const t=setTimeout(stop,8000);e.onclick=stop;addEventListener('keydown',toets,true);
+  /* browsers laten pas geluid toe na een tik: de eerste tik start het geluid en de vlucht opnieuw, de volgende sluit */
+  let t,stil=null,luid=false,weg=false;
+  const praat=()=>{try{return luid&&speechSynthesis.speaking}catch{return false}};
+  const stop=()=>{if(weg)return;weg=true;clearTimeout(t);removeEventListener('keydown',toets,true);document.removeEventListener('visibilitychange',uit);stil?.();if(luid)try{speechSynthesis.cancel()}catch{}
+    e.classList.add('weg');setTimeout(()=>{e.hidden=true;e.innerHTML=''},500)};
+  const klok=()=>{clearTimeout(t);let n=0;const kijk=()=>praat()&&n++<8?t=setTimeout(kijk,500):stop();t=setTimeout(kijk,8000)};
+  const geluid=()=>{luid=true;try{hoho(nm)}catch{}try{stil=bellen(8)}catch{}e.querySelector('button')?.remove();const v=e.querySelector('.slee');v.replaceWith(v.cloneNode(true));klok()};
+  const tik=()=>luid?stop():geluid(),uit=()=>{if(document.hidden)stop()};
+  const toets=k=>{if(k.ctrlKey||k.metaKey||k.altKey||k.key.length>1&&!/^(Enter|Escape|Backspace)$/.test(k.key))return;k.preventDefault();k.stopPropagation();if(!k.repeat)k.key==='Escape'?stop():tik()};
+  e.insertAdjacentHTML('beforeend','<button class="main">Tik voor geluid</button>');
+  e.onclick=ev=>{ev.stopPropagation();tik()};addEventListener('keydown',toets,true);document.addEventListener('visibilitychange',uit);
+  try{speechSynthesis.getVoices()}catch{} // laadt de stemmen alvast
+  klok();
 }
 document.addEventListener('visibilitychange',xmas); // ook als de app al van gisteren openstond
 
