@@ -30,6 +30,12 @@ Een ongepaste naam verwijderen kan in het Cloudflare-dashboard, bij D1 > getalle
     SELECT id, naam, dag FROM kind ORDER BY gemaakt DESC;
     DELETE FROM kind WHERE id = '...';
 
+## Cijfers bekijken
+
+De dienst telt per dag hoeveel toestellen het spel voor het eerst openen (in de browser en als app) en hoeveel speelbeurten er zijn. Er wordt niets per toestel of kind bewaard. Het overzicht staat op een geheime link. Vraag die één keer op in het Cloudflare-dashboard, bij D1 > getallenstraat > Console, en bewaar ze als bladwijzer:
+
+    SELECT 'https://getallenstraat.getallenstraat.workers.dev/cijfers?code=' || v FROM instelling WHERE k = 'cijfers';
+
 ## Testen
 
     pip install playwright pillow && playwright install chromium
