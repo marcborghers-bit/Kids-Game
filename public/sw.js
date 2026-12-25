@@ -1,6 +1,6 @@
 importScripts('dienst.js');
 // Verhoog het nummer als je een nieuwe versie op de server zet.
-const C='getallenstraat-v11',F=['./','index.html','manifest.webmanifest','uitleg.html','dienst.js','straat.svg','kerstman.mp3','icon-180.png','icon-512.png','andika-latin-400-normal.woff2','andika-latin-700-normal.woff2','baloo-2-latin-700-normal.woff2','baloo-2-latin-800-normal.woff2'];
+const C='getallenstraat-v12',F=['./','index.html','manifest.webmanifest','uitleg.html','dienst.js','straat.svg','kerstman.mp3','icon-180.png','icon-512.png','andika-latin-400-normal.woff2','andika-latin-700-normal.woff2','baloo-2-latin-700-normal.woff2','baloo-2-latin-800-normal.woff2'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('getallenstraat-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 // Eerst het netwerk (zo komen verbeteringen vanzelf binnen), zonder internet de bewaarde kopie.
@@ -11,6 +11,7 @@ self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request
 const stand=()=>new Promise((ok,no)=>{const q=indexedDB.open('getallenstraat',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onerror=no;
   q.onsuccess=()=>{const r=q.result.transaction('k').objectStore('k').get('stand');r.onsuccess=()=>{q.result.close();ok(r.result)};r.onerror=no}});
 const bericht=async()=>{const sleutel=(await stand()).jarig.sleutel,r=await fetch(DIENST+'/bericht',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sleutel})}),b=await r.json(),n=b.jarigen;
+  if(!b.knuffel&&!n.length)return'Meldingen werken op dit toestel.';
   if(b.knuffel)return'Je kreeg een verjaardagsknuffel! Kom je kijken?';
   return`${n.length>1?n.slice(0,-1).join(', ')+' en '+n.at(-1)+' zijn':n[0].toString()+' is'} vandaag jarig! Stuur je een knuffel?`};
 // iPhones eisen dat elke melding iets toont, dus ook zonder antwoord van de dienst

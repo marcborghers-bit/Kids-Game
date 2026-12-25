@@ -426,7 +426,7 @@ function verjaardag(){
   <p style="margin-top:12px">Dit gaat naar een online dienst: de voornaam, de dag en de maand. Geen geboortejaar, familienaam of foto.</p><p><b>Iedereen die het spel opent, ook mensen die je niet kent, ziet de naam op de verjaardag zelf.</b> Stuurt je kind een knuffel, dan ziet de jarige ook van wie. Je kunt altijd stoppen, dan worden de gegevens meteen gewist.</p>
   <div class="chips"><label><input type="checkbox" id="jok">Ik ben de ouder of voogd en ga hiermee akkoord</label></div><label class="f">Voor de volwassene: hoeveel is ${ouder[0]} × ${ouder[1]}?<input id="jsom" inputmode="numeric" autocomplete="off"></label>
   <div class="acts"><button data-jarig="deel">Verjaardag delen</button></div>`}
-  <h2>Meldingen</h2><p>Een berichtje op dit toestel als er iemand jarig is, en als je kind een knuffel krijgt. Hoogstens een paar per dag.</p>${kanMeld()?`<div class="acts"><button data-jarig="${j.meld?'uit':'aan'}">${j.meld?'Meldingen uitzetten':'Meldingen aanzetten'}</button></div>`:'<p class="warn">Hier kan dat niet. Op een iPhone of iPad lukt het alleen als het spel op het beginscherm staat en je het via dat icoon opent.</p>'}
+  <h2>Meldingen</h2><p>Een berichtje op dit toestel als er iemand jarig is, en als je kind een knuffel krijgt. Hoogstens een paar per dag.</p>${kanMeld()?`<div class="acts"><button data-jarig="${j.meld?'uit':'aan'}">${j.meld?'Meldingen uitzetten':'Meldingen aanzetten'}</button>${j.meld?'<button data-jarig="proef">Proefmelding sturen</button>':''}</div>`:'<p class="warn">Hier kan dat niet. Op een iPhone of iPad lukt het alleen als het spel op het beginscherm staat en je het via dat icoon opent.</p>'}
   <p id="jnote" class="warn" role="status" style="margin-top:8px">${esc(jnote)}</p></div>`}
 const meldUit=async()=>{const j=p.jarig;await api('/geenmelding',{sleutel:j.sleutel});const a=await(await navigator.serviceWorker.getRegistration())?.pushManager?.getSubscription();await a?.unsubscribe()};
 const zeg=t=>{jnote=t;if($('jnote'))$('jnote').textContent=t},doe=(bezig,f)=>async()=>{const b=document.querySelectorAll('#jarig button');b.forEach(x=>x.disabled=true);zeg(bezig);
@@ -443,6 +443,9 @@ const JARIG={
     const g=await navigator.serviceWorker.ready,k=(await api('/sleutel')).sleutel,oud=await g.pushManager.getSubscription();await oud?.unsubscribe();
     const a=await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt())});
     await api('/melding',{sleutel:sleutel(),endpoint:a.endpoint});p.jarig.meld=true;return'Meldingen staan aan.'}),
+  proef:doe('Even geduld…',async()=>{const r=await api('/proef',{sleutel:sleutel()});
+    if(!r.toestel||r.status===404||r.status===410){p.jarig.meld=false;return'Dit toestel was niet meer aangemeld. Zet de meldingen opnieuw aan.'}
+    return r.status>=200&&r.status<300?'De proefmelding is verstuurd. Komt ze niet binnen de minuut? Kijk bij de instellingen van je toestel of meldingen voor Getallenstraat aan staan, en of Niet storen of een focus aan staat.':`De proefmelding is geweigerd (code ${r.status}${r.reden?' '+esc(r.reden):''}).`}),
   uit:doe('Even geduld…',async()=>{await meldUit();p.jarig.meld=false;return'Meldingen staan uit.'})
 };
 // ook als het spel al openstond: op een computer blijft een venster zichtbaar als je naar een ander venster gaat
