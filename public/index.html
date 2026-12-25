@@ -404,5 +404,12 @@ async function restore(f){
   catch{$('bknote').textContent='Dit bestand kon niet worden teruggezet. Kies een reservekopie van dit spel.';$('import').value=''}
 }
 start();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){
+  const w=navigator.serviceWorker,had=!!w.controller;let hervat=false,nieuw=false;
+  /* een app op het beginscherm blijft dagen openstaan: kijk bij het terugkeren of er een nieuwe versie is en herlaad, maar nooit midden in een antwoord */
+  const herlaad=()=>{if(nieuw&&view==='game'&&$('win').hidden&&!busy&&!dirty&&s.q&&!s.done&&!s.tries&&s.v.every(x=>!x)){nieuw=false;location.reload()}};
+  w.addEventListener('controllerchange',()=>{if(had&&hervat){nieuw=true;herlaad()}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;hervat=true;herlaad();w.getRegistration().then(g=>g?.update()).catch(()=>{})});
+  w.register('sw.js').catch(()=>{});
+}
 }</script></body></html>
