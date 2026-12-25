@@ -11,10 +11,11 @@ class Stil(http.server.SimpleHTTPRequestHandler):
     nieuw = False
 
     def do_GET(self):
-        if self.nieuw and self.path == "/":
-            tekst = b"<!DOCTYPE html><title>Nieuwe versie</title>"
+        if self.nieuw and self.path in ("/", "/sw.js"):
+            html = self.path == "/"
+            tekst = b"<!DOCTYPE html><title>Nieuwe versie</title>" if html else (PUB / "sw.js").read_bytes() + b"// nieuw"
             self.send_response(200)
-            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Type", "text/html" if html else "text/javascript")
             self.send_header("Content-Length", str(len(tekst)))
             self.end_headers()
             self.wfile.write(tekst)
@@ -152,14 +153,26 @@ def main():
         x.click("#gear")
         assert x.is_visible("#set")
 
-        # een nieuwe versie is er meteen bij de volgende start
-        n = open_spel(b, url, fouten)
-        n.evaluate("navigator.serviceWorker.ready.then(() => new Promise(r => { const k = () => navigator.serviceWorker.controller ? r() : setTimeout(k, 50); k() }))")
-        n.goto(url)
+        # een nieuwe versie is er meteen bij de volgende start, en ook als de app openstond op de achtergrond
+        def geinstalleerd():
+            n = open_spel(b, url, fouten)
+            n.evaluate("navigator.serviceWorker.ready.then(() => new Promise(r => { const k = () => navigator.serviceWorker.controller ? r() : setTimeout(k, 50); k() }))")
+            n.goto(url)
+            n.wait_for_selector("#go:visible")
+            return n
+
+        start, open_app, bezig = geinstalleerd(), geinstalleerd(), geinstalleerd()
+        bezig.evaluate("""() => { const b = document.querySelector('#pad [data-k="5"]'); b.click();
+            document.querySelector('[data-add="0,1"]')?.click() }""")
         Stil.nieuw = True
-        n.goto("about:blank")
-        n.goto(url)
-        assert n.title() == "Nieuwe versie", "oude versie bleef hangen"
+        start.goto("about:blank")
+        start.goto(url)
+        assert start.title() == "Nieuwe versie", "oude versie bleef hangen"
+        for x in (open_app, bezig):
+            x.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        open_app.wait_for_function("document.title === 'Nieuwe versie'")
+        bezig.wait_for_timeout(1500)
+        assert bezig.title() == "De Getallenstraat", "herladen midden in een antwoord"
         Stil.nieuw = False
         b.close()
     srv.shutdown()
