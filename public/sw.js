@@ -1,6 +1,6 @@
 importScripts('dienst.js');
 // Verhoog het nummer als je een nieuwe versie op de server zet.
-const C='getallenstraat-v13',F=['./','index.html','manifest.webmanifest','uitleg.html','dienst.js','straat.svg','kerstman.mp3','fluister.mp3','icon-180.png','icon-512.png','andika-latin-400-normal.woff2','andika-latin-700-normal.woff2','baloo-2-latin-700-normal.woff2','baloo-2-latin-800-normal.woff2'];
+const C='getallenstraat-v14',F=['./','index.html','manifest.webmanifest','uitleg.html','dienst.js','straat.svg','kerstman.mp3','fluister.mp3','icon-180.png','icon-512.png','andika-latin-400-normal.woff2','andika-latin-700-normal.woff2','baloo-2-latin-700-normal.woff2','baloo-2-latin-800-normal.woff2'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('getallenstraat-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 // Eerst het netwerk (zo komen verbeteringen vanzelf binnen), zonder internet de bewaarde kopie.

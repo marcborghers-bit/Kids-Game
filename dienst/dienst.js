@@ -1,6 +1,7 @@
-// Online dienst voor de verjaardagsknuffels (Cloudflare Worker met een D1-database).
+// Online dienst voor de verjaardagsknuffels en de dagtellers (Cloudflare Worker met een D1-database).
 // Bewaart zo weinig mogelijk: voornaam, dag en maand, en enkel als een ouder dat aanzet. IP-adressen worden niet opgeslagen.
 const SOORTEN = ['beer', 'vos', 'konijn'];
+const TELLERS = ['web', 'app', 'beurt']; // ook de kolommen van de tabel telling
 const MAX_JARIGEN = 12, MAX_KNUFFELS = 300, MAX_NIEUW = 300, GROEP = 30;
 const BEWAAR_KNUFFEL = 14, BEWAAR_KIND = 400; // dagen
 const PUSH = /^https:\/\/(fcm\.googleapis\.com|([\w-]+\.)*push\.apple\.com|([\w-]+\.)*push\.services\.mozilla\.com|([\w-]+\.)*notify\.windows\.com)\//;
@@ -147,13 +148,42 @@ const PADEN = {
     const dag = nu(), ik = await hash(b.sleutel);
     const [k, j] = await env.DB.batch([env.DB.prepare('SELECT 1 FROM knuffel n JOIN kind k ON k.id = n.naar WHERE k.sleutel = ? AND n.dag = ? LIMIT 1').bind(ik, dag), jarigen(env, dag, ik)]);
     return { knuffel: k.results.length > 0, jarigen: j.results.map(x => x.naam) };
+  },
+
+  // telt er één bij het totaal van vandaag, zonder te bewaren van wie dat komt
+  async '/tel'(env, b) {
+    if (!TELLERS.includes(b.wat)) throw new Fout(400, 'wat');
+    await env.DB.prepare(`INSERT INTO telling (dag, ${b.wat}) VALUES (?, 1) ON CONFLICT (dag) DO UPDATE SET ${b.wat} = ${b.wat} + 1`).bind(nu()).run();
+    return {};
   }
 };
+
+/* overzicht voor de maker van het spel, enkel met de geheime code in het adres */
+async function cijfers(env, code) {
+  const kop = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' };
+  if (!code || code !== await env.DB.prepare("SELECT v FROM instelling WHERE k='cijfers'").first('v')) return new Response('Deze link klopt niet.', { status: 403, headers: { ...kop, 'Content-Type': 'text/plain; charset=utf-8' } });
+  const dag = nu(), [r, s] = await env.DB.batch([env.DB.prepare('SELECT * FROM telling WHERE dag > ? ORDER BY dag').bind(terug(dag, 60)),
+    env.DB.prepare('SELECT min(dag) AS dag, total(web) AS web, total(app) AS app, total(beurt) AS beurt FROM telling')]);
+  const per = Object.fromEntries(r.results.map(x => [x.dag, x])), som = s.results[0], getal = n => Math.round(n ?? 0).toLocaleString('nl-BE');
+  const datum = (d, o) => new Date(d).toLocaleDateString('nl-BE', { timeZone: 'UTC', day: 'numeric', month: 'short', ...o });
+  const rij = (naam, x) => `<tr><th scope="row">${naam}</th>${TELLERS.map(k => `<td>${getal(x?.[k])}</td>`).join('')}</tr>`;
+  let rijen = '';
+  for (let i = 0; i < 60 && terug(dag, i) >= (som.dag ?? dag); i++) rijen += rij(i ? datum(terug(dag, i), { weekday: 'short' }) : 'Vandaag', per[terug(dag, i)]);
+  return new Response(`<!DOCTYPE html><html lang="nl-BE"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cijfers van De Getallenstraat</title>
+<style>:root{color-scheme:light dark}body{font:17px/1.5 system-ui,sans-serif;max-width:640px;margin:auto;padding:16px;background:light-dark(#fff,#15303a);color:light-dark(#16323c,#f3fafb)}h1{font-size:26px;line-height:1.2;margin:8px 0}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:8px 4px;text-align:right;border-bottom:1px solid light-dark(#cfe0e3,#38606b)}th:first-child{text-align:left}thead th{vertical-align:bottom;line-height:1.2}tbody th{font-weight:400}tbody tr:first-child>*{font-weight:700;background:light-dark(#e3f3f4,#214753)}ul{padding-left:1.2em}</style>
+<h1>Cijfers van De Getallenstraat</h1><table><thead><tr><th scope="col">Dag</th><th scope="col">Nieuw in browser</th><th scope="col">Nieuw als app</th><th scope="col">Speelbeurten</th></tr></thead><tbody>${rij('Totaal' + (som.dag ? ` sinds ${datum(som.dag, { year: 'numeric' })}` : ''), som)}${rijen}</tbody></table>
+<ul><li><b>Nieuw in browser:</b> toestellen die het spel voor het eerst op de website openden.</li><li><b>Nieuw als app:</b> toestellen die het spel voor het eerst via het icoon op het beginscherm openden. Wie eerst de website opende, telt in allebei de kolommen.</li><li><b>Speelbeurt:</b> er is minstens één vraag beantwoord. Na een half uur zonder antwoord begint een nieuwe beurt.</li></ul>
+<p>Het blijft een schatting. Verwijderen telt niet af, opnieuw installeren telt weer mee en spelen zonder internet telt niet mee.</p></html>`, { headers: kop });
+}
 
 export default {
   async fetch(req, env, ctx) {
     const van = req.headers.get('Origin') ?? '', url = new URL(req.url);
     if (req.method === 'GET' && url.pathname === '/') return new Response('De verjaardagsdienst van De Getallenstraat werkt.');
+    if (req.method === 'GET' && url.pathname === '/cijfers') {
+      if (!(await env.REM.limit({ key: req.headers.get('CF-Connecting-IP') ?? '' })).success) return new Response('Probeer het over een minuut opnieuw.', { status: 429 });
+      return cijfers(env, url.searchParams.get('code'));
+    }
     if (!env.ORIGINS.split(' ').includes(van)) return new Response(null, { status: 403 });
     const kop = { 'Access-Control-Allow-Origin': van, Vary: 'Origin', 'Cache-Control': 'no-store' };
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...kop, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' } });
