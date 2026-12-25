@@ -64,8 +64,12 @@ header{background:#12667c;color:#fff;padding:7px 16px;height:58px}#kid{width:42p
 #pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:0 auto 8px}
 #pad button{font-size:25px;min-height:47px;padding:0}#pad .del{font-size:16px;grid-column:span 2}
 #go{display:block;width:100%;min-height:50px;font-size:22px}
-#win{position:fixed;inset:0;z-index:5;background:#12667c;color:#fff;overflow:auto;text-align:center;padding:24px 16px;display:grid;align-content:center;justify-items:center;gap:12px}
-#win h2{font-size:38px;margin:0}#win p{margin:0;font-size:20px}#win .foto{width:min(100%,640px);max-height:52svh;object-fit:contain;border-radius:10px}#win .foto svg{width:100%;height:auto;aspect-ratio:1.7}#win .face{width:96px;height:96px;border-radius:50%;border:4px solid #ffd765;object-fit:cover}
+#win,#feest{position:fixed;inset:0;z-index:5;background:#12667c;color:#fff;overflow:auto;text-align:center;padding:24px 16px;display:grid;align-content:center;justify-items:center;gap:12px}
+#win h2,#feest h2{font-size:38px;margin:0;text-wrap:balance;overflow-wrap:anywhere}#win p,#feest p{margin:0;font-size:20px;max-width:34em}#win .foto{width:min(100%,640px);max-height:52svh;object-fit:contain;border-radius:10px}#win .foto svg{width:100%;height:auto;aspect-ratio:1.7}#win .face{width:96px;height:96px;border-radius:50%;border:4px solid #ffd765;object-fit:cover}
+/* verjaardagsknuffels */
+#feest .kies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(100%,460px)}#feest .kies button{background:#fff;color:#16323c;border-color:#ffd765;padding:8px 4px}#feest .kies svg{display:block;width:100%;height:clamp(84px,17svh,140px)}
+#feest .groep{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:520px}#feest .groep svg{width:clamp(74px,22vw,120px);height:auto;animation:knuf 1.1s ease-in-out infinite alternate}#feest .groep svg:nth-child(2n){animation-delay:-.6s}@keyframes knuf{from{transform:translateY(4px) rotate(-4deg)}to{transform:translateY(-6px) rotate(4deg)}}
+#feest>button{background:transparent;color:#fff;border-color:#a9d3dc}#feest>button.main{background:var(--red);border-color:var(--red);font-size:22px;min-height:54px;padding:8px 24px}
 /* kerstgroet: enkel op 25 december, tik voor geluid en nog eens om verder te gaan */
 #xmas{position:fixed;inset:0;z-index:6;overflow:hidden;cursor:pointer;color:#fff;text-align:center;background:linear-gradient(#0b2f40,#12556a 45%,#3b8291 75%);transition:opacity .5s}#xmas.weg{opacity:0}
 #xmas .straat{position:absolute;bottom:0;left:50%;width:max(100%,760px);transform:translateX(-50%)}#xmas .straat svg{display:block;width:100%;aspect-ratio:1000/270}#xmas .straat svg>rect,#xmas .straat svg>rect+path{display:none}
@@ -84,6 +88,7 @@ header{background:#12667c;color:#fff;padding:7px 16px;height:58px}#kid{width:42p
 <main id="play"><p id="ask">Even laden…</p><section id="stage"></section><p id="say" aria-live="polite"></p><div id="dock"><div id="pad" hidden></div><button id="go" class="main" hidden>Klaar</button></div></main>
 </div>
 <div id="win" role="dialog" aria-modal="true" aria-label="Beloning verdiend" hidden></div>
+<div id="feest" role="dialog" aria-modal="true" aria-label="Verjaardag" hidden></div>
 <div id="xmas" role="status" hidden></div>
 <style>
 #set{max-width:760px;margin:auto;padding:16px 16px 48px}#set p{margin:0 0 10px}
@@ -97,6 +102,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:#08708a;flex:none}
 </style>
 <section id="gate" hidden style="max-width:420px;margin:auto;padding:28px 16px"><h2 id="sum"></h2><p>Even controleren of er een volwassene meekijkt.</p><input id="gatein" inputmode="numeric" autocomplete="off" aria-label="Antwoord"><div class="acts"><button class="main" id="gateok">Openen</button><button id="gateno">Terug naar het spel</button></div></section>
 <section id="set" hidden></section>
+<script src="dienst.js"></script>
 <script>{
 const $=i=>document.getElementById(i),esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const rnd=n=>Math.random()*n|0,rep=(n,h)=>h.repeat(Math.max(0,n)),times=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),pl=(n,a,b)=>n+' '+(n===1?a:b);
@@ -110,10 +116,10 @@ const STREET=`<svg viewBox="0 0 1000 270" preserveAspectRatio="xMidYMax slice"><
 C.map((c,i)=>{const h=H[i],x=22+i*96,y=250-h;return `<g class="house"><path d="M${x} 250V${y}h12v-14h12v-14h12v-12h20v12h12v14h12v14h12V250Z" fill="${c}"/><path d="M${x+70} 250V${y-14}h10v14h12V250Z" fill="#000" opacity=".13"/><path d="M${x-2} ${y}h14v-14h12v-14h12v-12h20v12h12v14h12v14h14v-6h-12v-14h-12v-14h-12v-12h-24v12h-12v14h-12v14h-12Z" fill="#fff"/><rect class="win" x="${x+37}" y="${y-18}" width="18" height="20" rx="9"/><rect class="win" x="${x+14}" y="${y+16}" width="24" height="30"/><rect class="win" x="${x+54}" y="${y+16}" width="24" height="30"/><path d="M${x+12} ${y+46}h28v5h-28zM${x+52} ${y+46}h28v5h-28z" fill="#fff"/><path d="M${x+34} 250v-34q12-14 24 0v34Z" fill="#4a2a26"/><path class="star" transform="translate(${x+46} ${y-58})" d="M0-15 4-5 15-4 7 3 9 14 0 8-9 14-7 3-15-4-4-5Z" fill="#fff3a6"/></g>`}).join('')+
 `<path d="M0 248Q250 238 500 248T1000 246V270H0Z" fill="#fff"/><g transform="translate(446)"><path d="M-22 246q-26-4-22-28q14 2 26 18Z" fill="#e2702a"/><path d="M-44 218q3 8 10 8l-2-6Z" fill="#fff"/><ellipse cx="-4" cy="238" rx="21" ry="13" fill="#e2702a"/><path d="M-16 246v12M-6 247v11M5 247v11M12 245v13" stroke="#3a241c" stroke-width="5" stroke-linecap="round"/><path d="M2 206l4 14h16l6-14 5 20q0 14-17 18Q-1 238-2 226Z" fill="#e2702a"/><path d="M16 244q-9-3-13-10 9-3 13 2 5-5 14-2-4 8-14 10Z" fill="#fff"/><circle cx="9" cy="228" r="2.4"/><circle cx="23" cy="228" r="2.4"/><circle cx="16" cy="241" r="3"/><path d="M-2 243q12 6 26 0l1 6q-14 6-28 0Z" fill="#08708a"/></g>`)+`</svg>`;
 /* bewaarde gegevens: p. Vraag van dit moment: s. */
-let p={t:0,set:{modes:Object.keys(M),tables:[1,2,5,10],upto:10,sum:20,brug:'alle',nums:'11-99',split:'5-10'},rewards:[],active:'',kid:{name:'',asset:''},demo:{id:'demo',name:'Het winterstraatje',days:1,per:15,ratio:1.7,got:[],secret:false},miss:[]};
+let p={t:0,set:{modes:Object.keys(M),tables:[1,2,5,10],upto:10,sum:20,brug:'alle',nums:'11-99',split:'5-10'},rewards:[],active:'',kid:{name:'',asset:''},jarig:{sleutel:'',naam:'',dag:'',deelt:false,meld:false,gevraagd:'',gezien:0},demo:{id:'demo',name:'Het winterstraatje',days:1,per:15,ratio:1.7,got:[],secret:false},miss:[]};
 let s={count:0,again:[],q:null,v:[],at:0,tries:0,done:false,wait:false},view='game',ready=false,assets=null,ref=null,cloud=false,busy=false,dirty=false,note='',drop='';
 const KEY='getallenstraat2',clone=x=>JSON.parse(JSON.stringify(x));
-const adopt=d=>{const n=clone(d);if(n.set?.modes&&!('sum' in n.set))n.set.modes=['plus','min',...n.set.modes];p={...p,...n,set:{...p.set,...n.set}}};
+const adopt=d=>{const n=clone(d);if(n.set?.modes&&!('sum' in n.set))n.set.modes=['plus','min',...n.set.modes];p={...p,...n,set:{...p.set,...n.set},jarig:{...p.jarig,...n.jarig}}};
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null'),old=JSON.parse(localStorage.getItem('getallenstraat')||'null');if(o)adopt(o);else if(old?.max<100)p.set.nums='11-'+old.max}catch{}
 async function push(){if(!cloud||busy)return;busy=true;while(dirty){dirty=false;try{await ref.set(clone(p));note=''}catch{note='Bewaren is niet gelukt. Mogelijk is de opslag van dit toestel vol.';break}}busy=false;if(view==='set')$('note').textContent=note}
 function save(){p.t=Date.now();dirty=true;try{localStorage.setItem(KEY,JSON.stringify(p))}catch{}push()}
@@ -242,7 +248,7 @@ function key(c){
 let gate=[0,0];
 function show(v){view=v;$('game').hidden=v!=='game';$('gate').hidden=v!=='gate';$('set').hidden=v!=='set';$('gear').textContent=v==='game'?'Instellingen':'Naar het spel';
   if(v==='gate'){gate=[12+rnd(8),6+rnd(4)];$('sum').textContent=`Hoeveel is ${gate[0]} × ${gate[1]}?`;$('gatein').value='';$('gatein').focus()}
-  if(v==='set'){drop='';settings()}
+  if(v==='set'){drop='';ouder=[12+rnd(8),6+rnd(4)];settings()}
   scrollTo(0,0)}
 const opt=(o,v)=>o.map(([k,t])=>`<option value="${k}"${k==v?' selected':''}>${t}</option>`).join('');
 function settings(){const y=scrollY;if($('set').contains(document.activeElement))document.activeElement.blur();
@@ -266,8 +272,9 @@ function settings(){const y=scrollY;if($('set').contains(document.activeElement)
   <label class="f">Welke getallen splitsen? (2 tot 100)<input id="splitnums" value="${esc(p.set.split)}"></label>
   <label class="f">Welke getallen bij tientallen, eenheden en buren? (1 tot 99)<input id="tennums" value="${esc(p.set.nums)}"></label>
   <p id="numnote" class="warn" role="status" style="margin-top:8px"></p>
+  ${verjaardag()}
   <h2>Nog te oefenen</h2><p>${p.miss.length?p.miss.map(esc).join(', '):'Hier komen de vragen waar het de eerste keer misging.'}</p>
-  <h2>Reservekopie</h2><p>Alles staat alleen op dit toestel. Bewaar af en toe een kopie, bijvoorbeeld in iCloud Drive. Met die kopie kun je ook verder spelen op een ander toestel.</p>
+  <h2>Reservekopie</h2><p>${p.jarig.deelt?'Behalve de gedeelde verjaardag staat alles alleen op dit toestel.':'Alles staat alleen op dit toestel.'} Bewaar af en toe een kopie, bijvoorbeeld in iCloud Drive. Met die kopie kun je ook verder spelen op een ander toestel.</p>
   <div class="acts"><button data-act="export">Reservekopie bewaren</button><label class="file">Reservekopie terugzetten<input type="file" id="import" accept=".json,application/json"></label></div><p style="margin-top:8px">Terugzetten vervangt alles wat nu op dit toestel staat.</p><p id="bknote" class="warn" role="status"></p>
   <p style="margin-top:18px"><a href="uitleg.html" style="color:var(--one)">Uitleg voor ouders</a></p>
   <div class="acts"><button class="main" data-act="play">Naar het spel</button></div>`;scrollTo(0,y);
@@ -291,6 +298,7 @@ document.addEventListener('change',e=>{const x=e.target,d=x.dataset;
   if(x.id==='kidphoto'){if(x.files[0])addPhoto(x.files[0],true);return}
   if(x.id==='kidname'){p.kid.name=x.value.trim();save();return}
   if(x.id==='photo'){if(x.files[0])addPhoto(x.files[0]);return}
+  if(x.closest('#jarig'))return;
   if(d.c){const all=[...document.querySelectorAll(`[data-c=${d.c}]:checked`)].map(i=>d.c==='tables'?+i.value:i.value);if(!all.length){x.checked=true;return}p.set[d.c]=all}
   else if(x.id==='summax'||x.id==='brug'){if(x.id==='brug')p.set.brug=x.value;else{p.set.sum=Math.max(5,Math.min(100,Math.round(+x.value)||20));x.value=p.set.sum}
     $('sumnote').textContent=p.set.brug==='met'&&p.set.sum<11?'Sommen met brug kunnen pas vanaf 11. Nu komen alle sommen door elkaar.':''}
@@ -307,13 +315,16 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   else if(b.id==='gateno')back();
   else if(b.id==='gateok')unlock();
   else if(b.id==='nextprize'){p.active=(p.rewards.find(r=>!full(r))||{}).id||'';save();$('win').hidden=true;prize()}
-  else if(b.id==='winok')$('win').hidden=true;
+  else if(b.id==='winok'){$('win').hidden=true;toon()}
   else if(d.k)key(d.k);
   else if('say' in d)speak(word(s.q.n));
   else if(d.slot){if(!s.done){s.at=+d.slot;vals()}}
   else if(d.add){if(s.done)return;const[i,x]=d.add.split(',').map(Number);s.v[i]=Math.max(0,Math.min(9,s.v[i]+x));vals()}
   else if(d.act==='play')back();
   else if(d.act==='export')backup();
+  else if(d.jarig)JARIG[d.jarig]();
+  else if(d.soort)knuffel(d.soort);
+  else if(b.id==='feestok'){$('feest').hidden=true;toon()}
   else if(d.act==='kiddel'){assets?.delete(p.kid.asset).catch(()=>{});p.kid.asset='';save();settings()}
   else if(d.act){const r=p.rewards.find(r=>r.id===d.id);if(!r)return;
     if(d.act!=='use'&&drop!==d.act+r.id){drop=d.act+r.id;return settings()}
@@ -322,9 +333,9 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
     if(d.act==='del'){p.rewards=p.rewards.filter(x=>x!==r);if(p.active===r.id)p.active='';assets?.delete(r.asset).catch(()=>{})}
     save();settings()}
 });
-const back=()=>{show('game');s.q?prize():next()},unlock=()=>{if(+$('gatein').value===gate[0]*gate[1])show('set');else{$('sum').textContent=`Nog niet juist. Hoeveel is ${gate[0]} × ${gate[1]}?`;$('gatein').focus()}};
+const back=()=>{show('game');s.q?prize():next();haal()},unlock=()=>{if(+$('gatein').value===gate[0]*gate[1])show('set');else{$('sum').textContent=`Nog niet juist. Hoeveel is ${gate[0]} × ${gate[1]}?`;$('gatein').focus()}};
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
-  if(view==='gate'&&e.key==='Enter'&&e.target.id==='gatein')return unlock();if(view!=='game')return;
+  if(view==='gate'&&e.key==='Enter'&&e.target.id==='gatein')return unlock();if(view!=='game'||!$('feest').hidden)return;
   if(/^\d$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('del');else if(e.key==='Enter'&&!e.target.closest('button')){e.preventDefault();check()}});
 $('pad').innerHTML=[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${n}</button>`).join('')+'<button class="del" data-k="del">Wissen</button>';
 let wide=innerWidth;addEventListener('resize',()=>{if(innerWidth===wide)return;wide=innerWidth;if(view==='game'&&ready)prize()});
@@ -354,7 +365,7 @@ function xmas(){
   /* vaste stem, op elk toestel dezelfde. Via een blob, want Safari speelt geluid uit de bewaarde kopie anders niet af. */
   const stem=new Audio;let url='';const klaar=fetch('kerstman.mp3').then(r=>r.blob()).then(b=>{if(!weg)stem.src=url=URL.createObjectURL(b)}).catch(()=>{});
   const stop=()=>{if(weg)return;weg=true;clearTimeout(t);removeEventListener('keydown',toets,true);document.removeEventListener('visibilitychange',uit);stil?.();stem.pause();if(url)URL.revokeObjectURL(url);
-    e.classList.add('weg');setTimeout(()=>{e.hidden=true;e.innerHTML=''},500)};
+    e.classList.add('weg');setTimeout(()=>{e.hidden=true;e.innerHTML='';toon()},500)};
   const klok=()=>{clearTimeout(t);t=setTimeout(stop,8000)};
   const zeg=()=>{if(!weg)stem.play().catch(()=>{})};
   const geluid=()=>{luid=true;url?zeg():klaar.then(zeg);try{stil=bellen(8)}catch{}e.querySelector('button')?.remove();const v=e.querySelector('.slee');v.replaceWith(v.cloneNode(true));klok()};
@@ -366,9 +377,79 @@ function xmas(){
 }
 document.addEventListener('visibilitychange',xmas); // ook als de app al van gisteren openstond
 
+/* verjaardagen: via de online dienst (map dienst/). Zonder adres in dienst.js of zonder internet speelt het spel gewoon verder. */
+const DIENST=self.DIENST||'',MAAND=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+let ouder=[12,6],brief=null,laatst=0,jnote='';
+async function api(pad,b={}){const c=new AbortController,t=setTimeout(()=>c.abort(),9000);
+  try{const r=await fetch(DIENST+pad,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),signal:c.signal}),o=await r.json();if(!r.ok)throw Error(o.fout);return o}finally{clearTimeout(t)}}
+const sleutel=()=>{if(!p.jarig.sleutel){p.jarig.sleutel=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');save()}return p.jarig.sleutel};
+const lijst=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' en '+a.at(-1);
+const DIER={beer:['#a9703f','#e8c49a','een beer'],vos:['#e2702a','#fff','een vos'],konijn:['#b9a7c9','#fbeef2','een konijn']};
+const dier=k=>{const[c,l]=DIER[k]||DIER.beer,oor=k==='konijn'?`<path d="M42 44Q26 0 40 2T56 38ZM78 44Q94 0 80 2T64 38Z" fill="${c}"/><path d="M45 34Q36 10 41 10T51 34ZM75 34Q84 10 79 10T69 34Z" fill="#f3b6c4"/>`:k==='vos'?`<path d="M32 46L28 14 56 30ZM88 46L92 14 64 30Z" fill="${c}"/><path d="M36 36l-2-13 12 7ZM84 36l2-13-12 7Z" fill="#3a241c"/>`:`<circle cx="35" cy="28" r="12" fill="${c}"/><circle cx="85" cy="28" r="12" fill="${c}"/><circle cx="35" cy="28" r="6" fill="${l}"/><circle cx="85" cy="28" r="6" fill="${l}"/>`;
+  return`<svg viewBox="0 0 120 130" aria-hidden="true"><path d="M36 84Q12 78 8 56M84 84q24-6 28-28" fill="none" stroke="${c}" stroke-width="15" stroke-linecap="round"/><ellipse cx="46" cy="120" rx="13" ry="9" fill="${c}"/><ellipse cx="74" cy="120" rx="13" ry="9" fill="${c}"/><ellipse cx="60" cy="96" rx="29" ry="28" fill="${c}"/>${oor}<ellipse cx="60" cy="48" rx="33" ry="28" fill="${c}"/>${k==='vos'?`<path d="M28 52q16 0 32 12 16-12 32-12-4 24-32 24T28 52Z" fill="${l}"/>`:`<ellipse cx="60" cy="58" rx="15" ry="11" fill="${l}"/>`}<circle cx="47" cy="44" r="4" fill="#23140c"/><circle cx="73" cy="44" r="4" fill="#23140c"/><ellipse cx="60" cy="54" rx="5" ry="3.6" fill="#23140c"/><path d="M53 61q7 6 14 0" fill="none" stroke="#23140c" stroke-width="2.6" stroke-linecap="round"/><path d="M60 112Q38 98 46 88q8-7 14 2 6-9 14-2 8 10-14 24Z" fill="#c8372d"/></svg>`};
+/* kijk bij de start en bij het terugkeren of er iemand jarig is of knuffels kreeg */
+async function haal(){
+  if(!DIENST||!ready||document.hidden)return;
+  if(Date.now()-laatst>6e4){laatst=Date.now();try{const j=p.jarig;brief=await api('/vandaag',j.sleutel?{sleutel:j.sleutel}:{});
+      if(j.sleutel&&brief.deelt!==j.deelt){j.deelt=brief.deelt;save()}
+      if(j.meld){const a=await(await navigator.serviceWorker.getRegistration())?.pushManager?.getSubscription();if(!a||Notification.permission!=='granted'){j.meld=false;save();api('/geenmelding',{sleutel:j.sleutel}).catch(()=>{})}else if(!brief.meld)await api('/melding',{sleutel:j.sleutel,endpoint:a.endpoint})}}
+    catch{laatst=0}}
+  toon();
+}
+function toon(){
+  if(!brief||Date.now()-laatst>36e5||view!=='game'||document.hidden||!['xmas','win','feest'].every(i=>$(i).hidden))return;
+  const j=p.jarig,nieuw=brief.knuffels.filter(k=>k.nr>j.gezien),e=$('feest');
+  if(nieuw.length){
+    const wie=[...new Set(nieuw.map(k=>k.naam).filter(Boolean))].slice(0,8),rest=nieuw.length-wie.length;
+    j.gezien=Math.max(...nieuw.map(k=>k.nr));save();
+    e.innerHTML=`<h2>Gelukkige verjaardag${j.naam?', '+esc(j.naam):''}!</h2><div class="groep">${nieuw.slice(0,6).map(k=>dier(k.soort)).join('')}</div><p>Je kreeg <b>${pl(nieuw.length,'verjaardagsknuffel','verjaardagsknuffels')}</b>${wie.length?` van ${esc(lijst(rest>0?[...wie,pl(rest,'ander kind','andere kinderen')]:wie))}`:' uit de Getallenstraat'}.</p><button class="main" id="feestok">Dank je wel!</button>`;
+  }else if(brief.jarigen.length&&j.gevraagd!==brief.dag){
+    j.gevraagd=brief.dag;save(); // één keer vragen, wat het antwoord ook is
+    const n=brief.jarigen.map(x=>x.naam);
+    e.innerHTML=`<h2>Vandaag ${n.length>1?'zijn':'is'} ${esc(lijst(n))} jarig!</h2><p id="feestzeg" role="status">Stuur je een verjaardagsknuffel? Kies er een.</p><div class="kies">${Object.keys(DIER).map(k=>`<button data-soort="${k}" aria-label="Knuffel van ${DIER[k][2]}">${dier(k)}</button>`).join('')}</div><button id="feestok">Nee, nu niet</button>`;
+  }else return;
+  e.hidden=false;e.querySelector('button').focus({preventScroll:true});
+}
+async function knuffel(soort){
+  const e=$('feest'),bs=[...e.querySelectorAll('.kies button')];bs.forEach(b=>b.disabled=true);$('feestzeg').textContent='Je knuffel vertrekt…';
+  try{await api('/knuffel',{sleutel:sleutel(),naar:brief.jarigen.map(x=>x.id),soort});
+    e.innerHTML=`<h2>Je knuffel is onderweg!</h2><div class="groep">${dier(soort)}</div><p>${esc(lijst(brief.jarigen.map(x=>x.naam)))} ${brief.jarigen.length>1?'zullen':'zal'} blij zijn.</p><button class="main" id="feestok">Verder spelen</button>`;$('feestok').focus({preventScroll:true})}
+  catch{bs.forEach(b=>b.disabled=false);$('feestzeg').textContent='Dat lukte niet. Is er internet? Probeer het nog eens.'}
+}
+/* instellingen: verjaardag delen en meldingen */
+const kanMeld=()=>'Notification'in self&&'PushManager'in self&&'serviceWorker'in navigator;
+function verjaardag(){
+  if(!DIENST)return'';const j=p.jarig,[m,d]=j.dag.split('-').map(Number);
+  return`<div id="jarig"><h2>Verjaardag</h2>${j.deelt?`<p><b>${esc(j.naam)}</b> is jarig op <b>${d} ${MAAND[m-1]}</b>. Op die dag mogen andere kinderen een knuffel sturen.</p><p>Iets veranderen? Stop het delen en vul het opnieuw in.</p><div class="acts"><button data-jarig="stop">Verjaardag niet meer delen</button></div>`
+  :`<p>Wil je kind op zijn of haar verjaardag virtuele knuffels krijgen van andere kinderen die dit spel spelen?</p><label class="f">Voornaam of bijnaam<input id="jnaam" maxlength="20" autocomplete="off" value="${esc(j.naam||p.kid.name.slice(0,20))}"></label>
+  <div class="two"><label class="f">Dag<select id="jdag">${opt([['','Kies'],...Array.from({length:31},(_,i)=>[i+1,i+1])],d||'')}</select></label><label class="f">Maand<select id="jmaand">${opt([['','Kies'],...MAAND.map((x,i)=>[i+1,x])],m||'')}</select></label></div>
+  <p style="margin-top:12px">Dit gaat naar een online dienst: de voornaam, de dag en de maand. Geen geboortejaar, familienaam of foto.</p><p><b>Iedereen die het spel opent, ook mensen die je niet kent, ziet de naam op de verjaardag zelf.</b> Stuurt je kind een knuffel, dan ziet de jarige ook van wie. Je kunt altijd stoppen, dan worden de gegevens meteen gewist.</p>
+  <div class="chips"><label><input type="checkbox" id="jok">Ik ben de ouder of voogd en ga hiermee akkoord</label></div><label class="f">Voor de volwassene: hoeveel is ${ouder[0]} × ${ouder[1]}?<input id="jsom" inputmode="numeric" autocomplete="off"></label>
+  <div class="acts"><button data-jarig="deel">Verjaardag delen</button></div>`}
+  <h2>Meldingen</h2><p>Een berichtje op dit toestel als er iemand jarig is, en als je kind een knuffel krijgt. Hoogstens een paar per dag.</p>${kanMeld()?`<div class="acts"><button data-jarig="${j.meld?'uit':'aan'}">${j.meld?'Meldingen uitzetten':'Meldingen aanzetten'}</button></div>`:'<p class="warn">Hier kan dat niet. Op een iPhone of iPad lukt het alleen als het spel op het beginscherm staat en je het via dat icoon opent.</p>'}
+  <p id="jnote" class="warn" role="status" style="margin-top:8px">${esc(jnote)}</p></div>`}
+const meldUit=async()=>{const j=p.jarig;await api('/geenmelding',{sleutel:j.sleutel});const a=await(await navigator.serviceWorker.getRegistration())?.pushManager?.getSubscription();await a?.unsubscribe()};
+const zeg=t=>{jnote=t;if($('jnote'))$('jnote').textContent=t},doe=(bezig,f)=>async()=>{const b=document.querySelectorAll('#jarig button');b.forEach(x=>x.disabled=true);zeg(bezig);
+  try{zeg(await f()||'');save();if(view==='set')settings()}catch(e){zeg(e.message==='naam'?'Deze naam kan niet. Gebruik een voornaam met alleen letters.':e.message==='druk'?'Het is nu heel druk. Probeer het later opnieuw.':'Dat lukte niet. Is er internet? Probeer het opnieuw.')}finally{b.forEach(x=>x.disabled=false);jnote=''}};
+const JARIG={
+  deel(){const n=$('jnaam').value.trim(),d=+$('jdag').value,m=+$('jmaand').value;
+    if(!n)return zeg('Vul een voornaam of bijnaam in.');if(!d||!m||d>new Date(2024,m,0).getDate())return zeg('Kies een dag en een maand die bestaan.');
+    if(!$('jok').checked)return zeg('Vink eerst aan dat je akkoord gaat.');if(+$('jsom').value!==ouder[0]*ouder[1])return zeg('Het antwoord op de som is nog niet juist.');
+    const dag=[m,d].map(x=>String(x).padStart(2,'0')).join('-');
+    doe('Even geduld…',async()=>{const r=await api('/delen',{sleutel:sleutel(),naam:n,dag});Object.assign(p.jarig,{naam:r.naam,dag,deelt:true});laatst=0;return'De verjaardag wordt gedeeld.'})()},
+  stop:doe('Even geduld…',async()=>{await api('/stoppen',{sleutel:sleutel()});Object.assign(p.jarig,{deelt:false,naam:'',dag:''});brief=null;laatst=0;return'De verjaardag wordt niet meer gedeeld en de gegevens zijn gewist.'}),
+  aan:doe('Even geduld…',async()=>{ // eerst de toestemming, want iPhones vragen die alleen meteen na een tik
+    if(await Notification.requestPermission()!=='granted')return'Meldingen zijn niet toegestaan. Je kunt dat veranderen in de instellingen van je toestel.';
+    const g=await navigator.serviceWorker.ready,k=(await api('/sleutel')).sleutel,oud=await g.pushManager.getSubscription();await oud?.unsubscribe();
+    const a=await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt())});
+    await api('/melding',{sleutel:sleutel(),endpoint:a.endpoint});p.jarig.meld=true;return'Meldingen staan aan.'}),
+  uit:doe('Even geduld…',async()=>{await meldUit();p.jarig.meld=false;return'Meldingen staan uit.'})
+};
+document.addEventListener('visibilitychange',haal);
+
 /* start: wacht kort op de bewaarde gegevens, speel anders verder met wat op dit toestel staat */
 let kept=null;
-function open(){if(ready)return;ready=true;if(kept?.q&&!kept.done){s={...s,...kept};draw()}else{if(kept)s.count=kept.count||0;next()}if(kept?.view==='set')show('set');xmas()}
+function open(){if(ready)return;ready=true;if(kept?.q&&!kept.done){s={...s,...kept};draw()}else{if(kept)s.count=kept.count||0;next()}if(kept?.view==='set')show('set');xmas();haal()}
 /* opslag op dit toestel (IndexedDB): 'stand' en foto's */
 let idb=null;
 const tx=(m,f)=>new Promise((ok,no)=>{const x=idb.transaction('k',m),q=f(x.objectStore('k'));x.oncomplete=()=>ok(q.result);x.onerror=x.onabort=()=>no(x.error)});
@@ -394,6 +475,9 @@ async function restore(f){
     const rw=(r,z)=>{const n={id:id(r.id)||z,asset:id(r.asset),name:txt(r.name,60),days:int(r.days,1,31,7),per:int(r.per,3,50,15),secret:!!r.secret,ratio:Math.max(.7,Math.min(1.9,+r.ratio||1.3)),got:[]};n.got=[...new Set(r.got)].filter(i=>Number.isInteger(i)&&i>=0&&i<n.days*n.per);if(r.day)n.day={d:txt(r.day.d,10),n:int(r.day.n,0,50,0)};return n};
     const g=q.set,ms=(g.modes||[]).filter(k=>M[k]),tb=(g.tables||[]).filter(n=>n>=1&&n<=10&&Number.isInteger(n));
     const np={t:Date.now(),set:{modes:ms.length?ms:Object.keys(M),tables:tb.length?tb:[1,2,5,10],upto:g.upto===5?5:10,sum:int(g.sum,5,100,20),brug:['alle','met','zonder'].includes(g.brug)?g.brug:'alle',nums:txt(g.nums,200),split:txt(g.split,200)},rewards:q.rewards.map((r,i)=>rw(r,'r'+i)),active:id(q.active),kid:{name:txt(q.kid?.name,24),asset:id(q.kid?.asset)},demo:{...p.demo,got:rw({...p.demo,got:q.demo?.got||[]},'demo').got},miss:(q.miss||[]).slice(0,20).map(x=>txt(x,30))};
+    /* meldingen horen bij het toestel, niet bij de kopie */
+    const qj=q.jarig||{},sl=/^[0-9a-f]{32}$/.test(qj.sleutel)?qj.sleutel:'';np.jarig={sleutel:sl,naam:txt(qj.naam,20),dag:/^\d\d-\d\d$/.test(qj.dag)?qj.dag:'',deelt:!!sl&&!!qj.deelt,meld:false,gevraagd:/^\d{4}-\d\d-\d\d$/.test(qj.gevraagd)?qj.gevraagd:'',gezien:int(qj.gezien,0,1e12,0)};
+    if(p.jarig.meld)meldUit().catch(()=>{});
     await tx('readwrite',o=>{o.clear();for(const k in ph)o.put(ph[k],k);return o.put(np,'stand')});
     for(const k in PH)delete PH[k];Object.assign(PH,ph);p=np;shown='';delete $('kid').dataset.a;s.q=null;s.again=[];save();settings();$('bknote').textContent='De reservekopie is teruggezet.'}
   catch{$('bknote').textContent='Dit bestand kon niet worden teruggezet. Kies een reservekopie van dit spel.';$('import').value=''}
@@ -402,7 +486,7 @@ start();
 if('serviceWorker' in navigator){
   const w=navigator.serviceWorker,had=!!w.controller;let hervat=false,nieuw=false;
   /* een app op het beginscherm blijft dagen openstaan: kijk bij het terugkeren of er een nieuwe versie is en herlaad, maar nooit midden in een antwoord */
-  const herlaad=()=>{if(nieuw&&view==='game'&&$('win').hidden&&!busy&&!dirty&&s.q&&!s.done&&!s.tries&&s.v.every(x=>!x)){nieuw=false;location.reload()}};
+  const herlaad=()=>{if(nieuw&&view==='game'&&$('win').hidden&&$('feest').hidden&&!busy&&!dirty&&s.q&&!s.done&&!s.tries&&s.v.every(x=>!x)){nieuw=false;location.reload()}};
   w.addEventListener('controllerchange',()=>{if(had&&hervat){nieuw=true;herlaad()}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)return;hervat=true;herlaad();w.getRegistration().then(g=>g?.update()).catch(()=>{})});
   w.register('sw.js').catch(()=>{});

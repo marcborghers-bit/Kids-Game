@@ -4,7 +4,8 @@ Rekenspel in het Nederlands voor kinderen die oefenen met getallen tot 100. Elk 
 
 - **Oefeningen:** optellen, aftrekken, tafels, deeltafels, splitsen, getallen leggen, tientallen en eenheden, buurgetallen en buurtientallen.
 - **Instellingen:** naam en foto van het kind, beloningen, tafels, getallen en reeksen.
-- **Opslag:** alles blijft op het toestel zelf (IndexedDB). Er is geen server en geen account nodig. Een reservekopie bewaren en terugzetten kan via de instellingen.
+- **Verjaardagsknuffels:** ouders kunnen een verjaardag delen. Op die dag vraagt het spel één keer aan iedereen om een virtuele knuffel te sturen.
+- **Opslag:** alles blijft op het toestel zelf (IndexedDB), behalve een verjaardag die een ouder zelf deelt. Er is geen account nodig. Een reservekopie bewaren en terugzetten kan via de instellingen.
 
 ## Lokaal uitproberen
 
@@ -20,10 +21,20 @@ Een andere webruimte met https kan ook: zet de inhoud van `public/` daar. Er is 
 
 Verander het webadres later liever niet: de gegevens op elk toestel horen bij dat adres.
 
+## Online dienst voor de verjaardagsknuffels
+
+De map `dienst/` is een Cloudflare Worker met een D1-database in de EU. Ze gaat samen met het spel online vanaf `main`, als deze geheimen bij Settings > Secrets and variables > Actions staan: `CLOUDFLARE_ACCOUNT_ID` en `CLOUDFLARE_API_TOKEN` (rechten: Workers Scripts Edit en D1 Edit). Het adres staat in `public/dienst.js`. Is dat leeg, dan toont het spel niets van verjaardagen.
+
+Een ongepaste naam verwijderen kan in het Cloudflare-dashboard, bij D1 > getallenstraat > Console:
+
+    SELECT id, naam, dag FROM kind ORDER BY gemaakt DESC;
+    DELETE FROM kind WHERE id = '...';
+
 ## Testen
 
     pip install playwright pillow && playwright install chromium
     python3 tests/test_spel.py
+    python3 tests/test_knuffels.py   # ook Node.js nodig, start de online dienst lokaal
 
 ## Licentie
 
