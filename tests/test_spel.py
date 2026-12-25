@@ -1,4 +1,4 @@
-"""Speelt het spel in een browser: antwoorden, bewaren, zonder internet, reservekopie, vaste knoppen en kerstgroet."""
+"""Speelt het spel in een browser: antwoorden, bewaren, zonder internet, reservekopie, vaste knoppen, kerstgroet en nieuwtje."""
 import functools, http.server, pathlib, re, tempfile, threading
 from PIL import Image
 from playwright.sync_api import sync_playwright
@@ -9,6 +9,7 @@ MODES = ["plus", "min", "maal", "deel", "split", "leg", "te", "buur", "tien"]
 
 class Stil(http.server.SimpleHTTPRequestHandler):
     nieuw = False
+    dienst = ""  # deze test speelt zonder de online dienst, zie test_knuffels.py
 
     def do_GET(self):
         if self.nieuw and self.path in ("/", "/sw.js"):
@@ -19,11 +20,11 @@ class Stil(http.server.SimpleHTTPRequestHandler):
             self.send_header("Content-Length", str(len(tekst)))
             self.end_headers()
             self.wfile.write(tekst)
-        elif self.path == "/dienst.js":  # deze test speelt zonder de online dienst, zie test_knuffels.py
+        elif self.path == "/dienst.js":
             self.send_response(200)
             self.send_header("Content-Type", "text/javascript")
             self.end_headers()
-            self.wfile.write(b"self.DIENST='';")
+            self.wfile.write(f"self.DIENST='{self.dienst}';".encode())
         else:
             super().do_GET()
 
@@ -120,6 +121,7 @@ def main():
         g.wait_for_selector("#go:visible")
         assert g.inner_text("#today") == stand, "werkt niet zonder internet"
         assert g.evaluate("fetch('kerstman.mp3').then(r => r.blob()).then(b => b.size)") > 10000, "stem ontbreekt zonder internet"
+        assert g.evaluate("fetch('fluister.mp3').then(r => r.blob()).then(b => b.size)") > 10000, "fluisterstem ontbreekt zonder internet"
         srv = server(port)
 
         g.click("#gear")
@@ -160,6 +162,37 @@ def main():
         x.wait_for_selector("#xmas", state="hidden", timeout=12000)
         x.click("#gear")
         assert x.is_visible("#set")
+
+        # het nieuwtje komt vanaf 26 december één keer per toestel, en alleen als er een dienst is
+        assert not open_spel(b, url, fouten, "2026-12-26").is_visible("#nieuws"), "nieuwtje zonder dienst"
+        Stil.dienst = url + "dienst"  # een dienst die niet antwoordt
+        for dag in ["2026-12-24", "2026-12-25", "2027-02-01"]:
+            assert not open_spel(b, url, fouten, dag).is_visible("#nieuws"), dag
+        x = open_spel(b, url, fouten, "2026-12-26")
+        assert "Psst" in x.inner_text("#nieuws")
+        x.evaluate("""() => { window.stem = []; const p = HTMLMediaElement.prototype.play;
+            HTMLMediaElement.prototype.play = function () { stem.push(this); return p.apply(this) } }""")
+        x.click("#nieuws button")
+        x.wait_for_function("stem.length === 1 && stem[0].currentTime > .3")
+        duur = x.evaluate("stem[0].duration")
+        assert duur > 10 and not x.is_visible("#nieuws button")
+        x.clock.run_for(round(duur * 1000))
+        assert "Vraag mama of papa" in x.inner_text("#nieuws")
+        # nog niet weggetikt: het komt terug bij de volgende start
+        x.wait_for_timeout(500)
+        x.reload()
+        x.click("#nieuws button")
+        x.clock.run_for(round(duur * 1000))
+        x.click("#nieuws .main")
+        x.wait_for_selector("#nieuws", state="hidden")
+        assert x.is_visible("#stage")
+        x.wait_for_timeout(500)
+        x.reload()
+        x.wait_for_selector("#go:visible")
+        assert not x.is_visible("#nieuws"), "het nieuwtje kwam opnieuw"
+        x.click("#gear")
+        x.click("#naarjarig")
+        Stil.dienst = ""
 
         # een nieuwe versie is er meteen bij de volgende start, en ook als de app openstond op de achtergrond
         def geinstalleerd():
