@@ -96,6 +96,8 @@ header{background:#12667c;color:#fff;padding:7px 16px;height:58px}#kid{width:42p
 #nieuws .vraag{opacity:0;font:800 60px "Baloo 2","Trebuchet MS",sans-serif;fill:#ffd765}#nieuws.f3 .vraag{animation:zweef 3.4s ease-out infinite}#nieuws.f3 .vraag:nth-of-type(2){animation-delay:.9s}#nieuws.f3 .vraag:nth-of-type(3){animation-delay:1.9s}
 #nieuws .knop{position:absolute;bottom:max(20px,env(safe-area-inset-bottom,0px));left:12px;right:12px;display:flex;justify-content:center;gap:10px;min-height:54px}#nieuws button{font-size:clamp(17px,5vw,22px);min-height:54px;padding:8px 18px;box-shadow:0 4px 0 #0006}#nieuws button:not(.main){background:#0d2c44;color:#fff;border-color:#a9d3dc}
 #gear.kijk{animation:kijk 1.1s ease-in-out infinite alternate;border-color:#ffd765}@keyframes kijk{to{background:#ffd765;color:#16323c;box-shadow:0 0 18px #ffd765}}
+#wat{position:fixed;inset:0;z-index:5;overflow:auto;display:grid;place-items:center;padding:16px;background:#071a2ccc}#wat>div{background:var(--bg);color:var(--ink);border-radius:20px;padding:20px;width:min(100%,460px);box-shadow:0 10px 40px #0008}
+#wat .groep{display:flex;justify-content:center;gap:6px;background:#12667c;border-radius:14px;padding:12px 8px 6px;margin-bottom:14px}#wat .groep svg{width:76px;height:auto}#wat h2{margin:0 0 10px;font-size:28px;text-align:center}#wat p{margin:0 0 12px}#wat b{font-size:19px;display:block}#wat button{width:100%;margin-top:8px;min-height:50px}
 .nieuw{background:#ffe066;color:#16323c;border-radius:14px;padding:10px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}.nieuw button{background:#fff;color:#16323c}
 @keyframes pink{from{opacity:.35}}@keyframes knip{0%,90%,100%{transform:none}94%,96%{transform:scaleY(.06)}}@keyframes sluip{from{opacity:0;transform:translateY(12px)}}@keyframes adem{to{transform:scaleY(1.018)}}
 @keyframes rammel{0%,55%,100%{transform:none}62%,78%{transform:rotate(-2.2deg)}70%,86%{transform:rotate(2.2deg)}}@keyframes zweef{0%{opacity:0;transform:translateY(40px) rotate(-8deg)}30%{opacity:1}100%{opacity:0;transform:translateY(-80px) rotate(10deg)}}
@@ -110,6 +112,7 @@ header{background:#12667c;color:#fff;padding:7px 16px;height:58px}#kid{width:42p
 <div id="feest" role="dialog" aria-modal="true" aria-label="Verjaardag" hidden></div>
 <div id="xmas" role="status" hidden></div>
 <div id="nieuws" role="dialog" aria-modal="true" aria-label="Nieuws uit de Getallenstraat" hidden></div>
+<div id="wat" role="dialog" aria-modal="true" aria-labelledby="watkop" hidden></div>
 <style>
 #set{max-width:760px;margin:auto;padding:16px 16px 48px}#set p{margin:0 0 10px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 10px;border:2px solid var(--line);border-radius:12px;cursor:pointer}.chips label:has(:checked){background:var(--soft);border-color:var(--one)}
@@ -136,7 +139,7 @@ const STREET=`<svg viewBox="0 0 1000 270" preserveAspectRatio="xMidYMax slice"><
 C.map((c,i)=>{const h=H[i],x=22+i*96,y=250-h;return `<g class="house"><path d="M${x} 250V${y}h12v-14h12v-14h12v-12h20v12h12v14h12v14h12V250Z" fill="${c}"/><path d="M${x+70} 250V${y-14}h10v14h12V250Z" fill="#000" opacity=".13"/><path d="M${x-2} ${y}h14v-14h12v-14h12v-12h20v12h12v14h12v14h14v-6h-12v-14h-12v-14h-12v-12h-24v12h-12v14h-12v14h-12Z" fill="#fff"/><rect class="win" x="${x+37}" y="${y-18}" width="18" height="20" rx="9"/><rect class="win" x="${x+14}" y="${y+16}" width="24" height="30"/><rect class="win" x="${x+54}" y="${y+16}" width="24" height="30"/><path d="M${x+12} ${y+46}h28v5h-28zM${x+52} ${y+46}h28v5h-28z" fill="#fff"/><path d="M${x+34} 250v-34q12-14 24 0v34Z" fill="#4a2a26"/><path class="star" transform="translate(${x+46} ${y-58})" d="M0-15 4-5 15-4 7 3 9 14 0 8-9 14-7 3-15-4-4-5Z" fill="#fff3a6"/></g>`}).join('')+
 `<path d="M0 248Q250 238 500 248T1000 246V270H0Z" fill="#fff"/><g transform="translate(446)"><path d="M-22 246q-26-4-22-28q14 2 26 18Z" fill="#e2702a"/><path d="M-44 218q3 8 10 8l-2-6Z" fill="#fff"/><ellipse cx="-4" cy="238" rx="21" ry="13" fill="#e2702a"/><path d="M-16 246v12M-6 247v11M5 247v11M12 245v13" stroke="#3a241c" stroke-width="5" stroke-linecap="round"/><path d="M2 206l4 14h16l6-14 5 20q0 14-17 18Q-1 238-2 226Z" fill="#e2702a"/><path d="M16 244q-9-3-13-10 9-3 13 2 5-5 14-2-4 8-14 10Z" fill="#fff"/><circle cx="9" cy="228" r="2.4"/><circle cx="23" cy="228" r="2.4"/><circle cx="16" cy="241" r="3"/><path d="M-2 243q12 6 26 0l1 6q-14 6-28 0Z" fill="#08708a"/></g>`)+`</svg>`;
 /* bewaarde gegevens: p. Vraag van dit moment: s. */
-let p={t:0,set:{modes:Object.keys(M),tables:[1,2,5,10],upto:10,sum:20,brug:'alle',nums:'11-99',split:'5-10'},rewards:[],active:'',kid:{name:'',asset:''},jarig:{sleutel:'',naam:'',dag:'',deelt:false,meld:false,gevraagd:'',gezien:0},nieuws:'',demo:{id:'demo',name:'Het winterstraatje',days:1,per:15,ratio:1.7,got:[],secret:false},miss:[]};
+let p={t:0,set:{modes:Object.keys(M),tables:[1,2,5,10],upto:10,sum:20,brug:'alle',nums:'11-99',split:'5-10'},rewards:[],active:'',kid:{name:'',asset:''},jarig:{sleutel:'',naam:'',dag:'',deelt:false,meld:false,gevraagd:'',gezien:0},nieuws:'',nieuwsouder:'',demo:{id:'demo',name:'Het winterstraatje',days:1,per:15,ratio:1.7,got:[],secret:false},miss:[]};
 let s={count:0,again:[],q:null,v:[],at:0,tries:0,done:false,wait:false},view='game',ready=false,assets=null,ref=null,cloud=false,busy=false,dirty=false,note='',drop='';
 const KEY='getallenstraat2',clone=x=>JSON.parse(JSON.stringify(x));
 const adopt=d=>{const n=clone(d);if(n.set?.modes&&!('sum' in n.set))n.set.modes=['plus','min',...n.set.modes];p={...p,...n,set:{...p.set,...n.set},jarig:{...p.jarig,...n.jarig}}};
@@ -268,13 +271,14 @@ function key(c){
 let gate=[0,0];
 function show(v){view=v;$('game').hidden=v!=='game';$('gate').hidden=v!=='gate';$('set').hidden=v!=='set';$('gear').textContent=v==='game'?'Instellingen':'Naar het spel';
   if(v==='gate'){gate=[12+rnd(8),6+rnd(4)];$('sum').textContent=`Hoeveel is ${gate[0]} × ${gate[1]}?`;$('gatein').value='';$('gatein').focus()}
-  if(v==='set'){drop='';ouder=[12+rnd(8),6+rnd(4)];settings()}
+  if(v==='set'){drop='';ouder=[12+rnd(8),6+rnd(4)];gelezen=p.nieuwsouder===NIEUWS.id;settings();if(loopt()&&!gelezen)wat()}
+  else $('wat').hidden=true;
   scrollTo(0,0)}
 const opt=(o,v)=>o.map(([k,t])=>`<option value="${k}"${k==v?' selected':''}>${t}</option>`).join('');
 function settings(){const y=scrollY;if($('set').contains(document.activeElement))document.activeElement.blur();
   const c=(n,v,t,on)=>`<label><input type="checkbox" data-c="${n}" value="${v}"${on?' checked':''}>${t}</label>`,now=cur();
   $('set').innerHTML=`<p id="note" class="warn" role="status">${esc(note)}</p>
-  ${loopt()?'<div class="nieuw"><span><b>Nieuw:</b> verjaardagsknuffels en meldingen</span><button id="naarjarig">Bekijk</button></div>':''}
+  ${loopt()&&gelezen?'<div class="nieuw"><span><b>Nieuw:</b> verjaardagsknuffels en meldingen</span><button id="naarjarig">Bekijk</button></div>':''}
   <h2>Wie speelt er?</h2><label class="f">Naam<input id="kidname" maxlength="24" autocomplete="off" value="${esc(p.kid.name)}"></label>
   <div class="acts" style="align-items:center">${p.kid.asset?`<img alt="Foto van het kind" src="${blob(p.kid.asset)}" style="width:76px;height:76px;border-radius:50%;object-fit:cover">`:''}${assets?`<label class="file">${p.kid.asset?'Andere foto kiezen':'Foto van het kind kiezen'}<input type="file" id="kidphoto" accept="image/*"></label>`:''}${p.kid.asset?`<button data-act="kiddel">Foto verwijderen</button>`:''}</div>
   <h2>Beloningen</h2><p>Elk juist antwoord toont een willekeurig stukje van de foto. Zijn de stukjes van vandaag op, dan gaat de foto morgen verder. Een dag overslaan kan: er gaat niets verloren.</p>
@@ -334,7 +338,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   if(b.id==='go')check();
   else if(b.id==='gear'){if(!ready)return;b.classList.remove('kijk');view==='game'?show(p.rewards.length?'gate':'set'):back()}
   else if(b.id==='gateno')back();
-  else if(b.id==='naarjarig')$('jarig').scrollIntoView();
+  else if(b.id==='naarjarig'||b.id==='watok'||b.id==='watlater'){if(b.id!=='naarjarig')watdicht();if(b.id!=='watlater')$('jarig').scrollIntoView()}
   else if(b.id==='gateok')unlock();
   else if(b.id==='nextprize'){p.active=(p.rewards.find(r=>!full(r))||{}).id||'';save();$('win').hidden=true;prize()}
   else if(b.id==='winok'){$('win').hidden=true;toon()}
@@ -445,6 +449,17 @@ function nieuws(){
   zin.innerHTML=`<span>${NIEUWS.zin[0]}</span>`;knoppen(['Sluip dichterbij',speel]);
 }
 document.addEventListener('visibilitychange',nieuws);
+/* popup voor de ouder: één keer, bij de eerste keer instellingen openen. Bij latere bezoeken staat er enkel nog het gele vak. */
+let gelezen=false;
+function wat(){
+  $('wat').innerHTML=`<div><div class="groep">${Object.keys(DIER).map(dier).join('')}</div><h2 id="watkop">Nieuw voor jullie</h2>
+  <p><b>Verjaardagsknuffels</b>Deel de verjaardag van je kind, dan kunnen andere kinderen die dag een virtuele knuffel sturen. Je kiest zelf of je dat wilt.</p>
+  <p><b>Meldingen</b>Krijg een berichtje op dit toestel als er iemand jarig is, of als je kind een knuffel krijgt.</p>
+  <button class="main" id="watok">Toon waar het staat</button><button id="watlater">Later</button></div>`;
+  $('wat').hidden=false;$('watok').focus({preventScroll:true});
+}
+const watdicht=()=>{$('wat').hidden=true;p.nieuwsouder=NIEUWS.id;save()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('wat').hidden)watdicht()});
 
 /* verjaardagen: via de online dienst (map dienst/). Zonder adres in dienst.js of zonder internet speelt het spel gewoon verder. */
 const DIENST=self.DIENST||'',MAAND=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
@@ -547,7 +562,7 @@ async function restore(f){
     for(const[k,v]of Object.entries(o.photos||{}))if(id(k)&&/^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(v))ph[k]=v;
     const rw=(r,z)=>{const n={id:id(r.id)||z,asset:id(r.asset),name:txt(r.name,60),days:int(r.days,1,31,7),per:int(r.per,3,50,15),secret:!!r.secret,ratio:Math.max(.7,Math.min(1.9,+r.ratio||1.3)),got:[]};n.got=[...new Set(r.got)].filter(i=>Number.isInteger(i)&&i>=0&&i<n.days*n.per);if(r.day)n.day={d:txt(r.day.d,10),n:int(r.day.n,0,50,0)};return n};
     const g=q.set,ms=(g.modes||[]).filter(k=>M[k]),tb=(g.tables||[]).filter(n=>n>=1&&n<=10&&Number.isInteger(n));
-    const np={t:Date.now(),nieuws:p.nieuws,set:{modes:ms.length?ms:Object.keys(M),tables:tb.length?tb:[1,2,5,10],upto:g.upto===5?5:10,sum:int(g.sum,5,100,20),brug:['alle','met','zonder'].includes(g.brug)?g.brug:'alle',nums:txt(g.nums,200),split:txt(g.split,200)},rewards:q.rewards.map((r,i)=>rw(r,'r'+i)),active:id(q.active),kid:{name:txt(q.kid?.name,24),asset:id(q.kid?.asset)},demo:{...p.demo,got:rw({...p.demo,got:q.demo?.got||[]},'demo').got},miss:(q.miss||[]).slice(0,20).map(x=>txt(x,30))};
+    const np={t:Date.now(),nieuws:p.nieuws,nieuwsouder:p.nieuwsouder,set:{modes:ms.length?ms:Object.keys(M),tables:tb.length?tb:[1,2,5,10],upto:g.upto===5?5:10,sum:int(g.sum,5,100,20),brug:['alle','met','zonder'].includes(g.brug)?g.brug:'alle',nums:txt(g.nums,200),split:txt(g.split,200)},rewards:q.rewards.map((r,i)=>rw(r,'r'+i)),active:id(q.active),kid:{name:txt(q.kid?.name,24),asset:id(q.kid?.asset)},demo:{...p.demo,got:rw({...p.demo,got:q.demo?.got||[]},'demo').got},miss:(q.miss||[]).slice(0,20).map(x=>txt(x,30))};
     /* meldingen horen bij het toestel, niet bij de kopie */
     const qj=q.jarig||{},sl=/^[0-9a-f]{32}$/.test(qj.sleutel)?qj.sleutel:'';np.jarig={sleutel:sl,naam:txt(qj.naam,20),dag:/^\d\d-\d\d$/.test(qj.dag)?qj.dag:'',deelt:!!sl&&!!qj.deelt,meld:false,gevraagd:/^\d{4}-\d\d-\d\d$/.test(qj.gevraagd)?qj.gevraagd:'',gezien:int(qj.gezien,0,1e12,0)};
     if(p.jarig.meld)meldUit().catch(()=>{});

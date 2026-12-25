@@ -190,7 +190,14 @@ def main():
         x.reload()
         x.wait_for_selector("#go:visible")
         assert not x.is_visible("#nieuws"), "het nieuwtje kwam opnieuw"
+        # de ouder krijgt één keer een popup, daarna enkel het gele vak
         x.click("#gear")
+        assert "Verjaardagsknuffels" in x.inner_text("#wat") and not x.is_visible("#naarjarig")
+        x.click("#watok")
+        assert not x.is_visible("#wat") and x.evaluate("document.querySelector('#jarig').getBoundingClientRect().top") < 700
+        x.click("#gear")
+        x.click("#gear")
+        assert not x.is_visible("#wat")
         x.click("#naarjarig")
         Stil.dienst = ""
 
