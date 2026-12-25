@@ -8,8 +8,25 @@ MODES = ["plus", "min", "maal", "deel", "split", "leg", "te", "buur", "tien"]
 
 
 class Stil(http.server.SimpleHTTPRequestHandler):
+    nieuw = False
+
+    def do_GET(self):
+        if self.nieuw and self.path == "/":
+            tekst = b"<!DOCTYPE html><title>Nieuwe versie</title>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(tekst)))
+            self.end_headers()
+            self.wfile.write(tekst)
+        else:
+            super().do_GET()
+
     def log_message(self, *a):
         pass
+
+    def end_headers(self):  # zoals GitHub Pages: de browser mag alles 10 minuten bewaren
+        self.send_header("Cache-Control", "max-age=600")
+        super().end_headers()
 
 
 def server(port=0):
@@ -134,6 +151,16 @@ def main():
         x.wait_for_selector("#xmas", state="hidden", timeout=12000)
         x.click("#gear")
         assert x.is_visible("#set")
+
+        # een nieuwe versie is er meteen bij de volgende start
+        n = open_spel(b, url, fouten)
+        n.evaluate("navigator.serviceWorker.ready.then(() => new Promise(r => { const k = () => navigator.serviceWorker.controller ? r() : setTimeout(k, 50); k() }))")
+        n.goto(url)
+        Stil.nieuw = True
+        n.goto("about:blank")
+        n.goto(url)
+        assert n.title() == "Nieuwe versie", "oude versie bleef hangen"
+        Stil.nieuw = False
         b.close()
     srv.shutdown()
     assert not fouten, fouten
