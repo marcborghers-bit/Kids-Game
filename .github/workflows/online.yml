@@ -51,6 +51,9 @@ jobs:
           sed -i "s/^database_id = .*/database_id = \"$id\"/" wrangler.toml
           $w d1 migrations apply getallenstraat --remote
           $w deploy
+          # klopt het adres in het spel en werkt de database? Zo niet, dan gaat het spel niet online.
+          adres=$(sed -n "s/^self.DIENST='\(.*\)';/\1/p" ../public/dienst.js)
+          curl -sS --fail-with-body --retry 12 --retry-delay 10 --retry-all-errors -X POST -H 'Origin: https://marcborghers-bit.github.io' -H 'Content-Type: application/json' -d '{}' -o /dev/null "$adres/vandaag"
 
   online:
     needs: [test, dienst]
