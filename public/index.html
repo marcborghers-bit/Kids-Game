@@ -336,19 +336,13 @@ const SLEE=`<svg viewBox="0 0 640 220" aria-hidden="true"><path d="M196 128Q300 
 <path d="M104 134q-6-62 34-66 38 2 38 66Z" fill="#d8342a"/><path d="M160 88q22 4 38 26" fill="none" stroke="#d8342a" stroke-width="17" stroke-linecap="round"/><circle cx="200" cy="116" r="9" fill="#23404a"/><path d="M118 88Q98 76 92 48" fill="none" stroke="#d8342a" stroke-width="17" stroke-linecap="round"/><path d="M84 50l16-4" stroke="#fff" stroke-width="9" stroke-linecap="round"/><circle cx="90" cy="36" r="9" fill="#23404a"/>
 <circle cx="146" cy="50" r="23" fill="#f6c9a8"/><path d="M122 50q0 44 28 46 26-4 22-42-10 10-24 6-14 2-26-10Z" fill="#fff"/><path d="M146 66q7 7 14 0" fill="none" stroke="#b5443a" stroke-width="3" stroke-linecap="round"/><circle cx="162" cy="55" r="5" fill="#f0917c"/><circle cx="154" cy="46" r="2.8" fill="#23140c"/><path d="M122 36Q126 4 156 8q12 8 14 26Z" fill="#d8342a"/><path d="M150 8q-34-10-48 12" fill="none" stroke="#d8342a" stroke-width="11" stroke-linecap="round"/><circle cx="100" cy="23" r="9" fill="#fff"/><path d="M122 38q24-10 48-3" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
 <path d="M4 92q18 2 22 18h150q26 0 28-22 2-16 18-14-2 60-34 88H40Q6 152 4 92Z" fill="#b3261e"/><path d="M4 92q18 2 22 18h150q26 0 28-22 2-16 18-14" fill="none" stroke="#ffd765" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 162v22M160 162v22M14 184h186q34 0 32-26" fill="none" stroke="#ffd765" stroke-width="7" stroke-linecap="round"/></svg>`;
-/* sleebelletjes, zelf berekend: één schudje, herhaald op het ritme van de rendieren; geeft een functie om te stoppen */
+/* sleebelletjes, zelf berekend: één schudje, herhaald op het ritme van de rendieren, zacht zolang de Kerstman praat; geeft een functie om te stoppen */
 function bellen(sec){
   const a=new(window.AudioContext||window.webkitAudioContext),t0=a.currentTime+.05,g=a.createGain(),b=a.createBuffer(1,a.sampleRate*.4,a.sampleRate),x=b.getChannelData(0);a.resume();
   for(let k=0;k<16;k++){const f=2600+k*330+rnd(200),van=rnd(35)/1000*a.sampleRate|0,uit=.05+rnd(60)/1000;for(let i=van;i<x.length;i++){const u=(i-van)/a.sampleRate;x[i]+=Math.sin(6.2832*f*u)*Math.exp(-u/uit)*Math.min(1,u*900)/16}}
-  g.connect(a.destination);g.gain.setValueAtTime(.2,t0);g.gain.linearRampToValueAtTime(.95,t0+sec*.5);g.gain.linearRampToValueAtTime(.001,t0+sec);
+  g.connect(a.destination);g.gain.setValueAtTime(.22,t0);g.gain.setValueAtTime(.28,t0+3.6);g.gain.linearRampToValueAtTime(.95,t0+5.2);g.gain.linearRampToValueAtTime(.001,t0+sec);
   for(let i=0;i*.26<sec-.4;i++){const n=a.createBufferSource(),v=a.createGain();n.buffer=b;n.playbackRate.value=[1,.94,1.04,.97][i%4];v.gain.value=i%2?.55:1;n.connect(v).connect(g);n.start(t0+i*.26)}
   return()=>{g.gain.cancelScheduledValues(0);g.gain.setTargetAtTime(0,a.currentTime,.12);setTimeout(()=>a.close(),700)};
-}
-/* lage, trage stem. De naam alleen met een stem op het toestel zelf: andere stemmen sturen de tekst naar een server. */
-function hoho(nm){
-  const vs=speechSynthesis.getVoices().filter(v=>/^nl/i.test(v.lang)),man=v=>/xander|frank|maarten|\bbart|arnaud|\bmale/i.test(v.name);
-  const v=vs.find(v=>v.localService&&man(v))||vs.find(v=>v.localService)||vs.find(man)||vs[0],u=new SpeechSynthesisUtterance(`Ho! Ho! Ho! Vrolijk kerstfeest${nm&&v?.localService?', '+nm:''}!`);
-  u.lang=v?.lang||'nl-BE';if(v)u.voice=v;u.pitch=.4;u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u);
 }
 let greeted=false;
 function xmas(){
@@ -357,16 +351,17 @@ function xmas(){
   e.innerHTML=`<div class="straat" aria-hidden="true">${STREET}</div>${times(36,i=>{const z=4+i%4*2;return`<i class="vlok" style="left:${i*37%100}%;width:${z}px;height:${z}px;animation-duration:${5+i%5}s;animation-delay:-${i*1.7%9}s"></i>`})}<p class="wens big">Vrolijk kerstfeest${nm?', '+esc(nm):''}!</p><div class="slee">${SLEE}</div>`;
   /* browsers laten pas geluid toe na een tik: de eerste tik start het geluid en de vlucht opnieuw, de volgende sluit */
   let t,stil=null,luid=false,weg=false;
-  const praat=()=>{try{return luid&&speechSynthesis.speaking}catch{return false}};
-  const stop=()=>{if(weg)return;weg=true;clearTimeout(t);removeEventListener('keydown',toets,true);document.removeEventListener('visibilitychange',uit);stil?.();if(luid)try{speechSynthesis.cancel()}catch{}
+  /* vaste stem, op elk toestel dezelfde. Via een blob, want Safari speelt geluid uit de bewaarde kopie anders niet af. */
+  const stem=new Audio;let url='';const klaar=fetch('kerstman.mp3').then(r=>r.blob()).then(b=>{if(!weg)stem.src=url=URL.createObjectURL(b)}).catch(()=>{});
+  const stop=()=>{if(weg)return;weg=true;clearTimeout(t);removeEventListener('keydown',toets,true);document.removeEventListener('visibilitychange',uit);stil?.();stem.pause();if(url)URL.revokeObjectURL(url);
     e.classList.add('weg');setTimeout(()=>{e.hidden=true;e.innerHTML=''},500)};
-  const klok=()=>{clearTimeout(t);let n=0;const kijk=()=>praat()&&n++<8?t=setTimeout(kijk,500):stop();t=setTimeout(kijk,8000)};
-  const geluid=()=>{luid=true;try{hoho(nm)}catch{}try{stil=bellen(8)}catch{}e.querySelector('button')?.remove();const v=e.querySelector('.slee');v.replaceWith(v.cloneNode(true));klok()};
+  const klok=()=>{clearTimeout(t);t=setTimeout(stop,8000)};
+  const zeg=()=>{if(!weg)stem.play().catch(()=>{})};
+  const geluid=()=>{luid=true;url?zeg():klaar.then(zeg);try{stil=bellen(8)}catch{}e.querySelector('button')?.remove();const v=e.querySelector('.slee');v.replaceWith(v.cloneNode(true));klok()};
   const tik=()=>luid?stop():geluid(),uit=()=>{if(document.hidden)stop()};
   const toets=k=>{if(k.ctrlKey||k.metaKey||k.altKey||k.key.length>1&&!/^(Enter|Escape|Backspace)$/.test(k.key))return;k.preventDefault();k.stopPropagation();if(!k.repeat)k.key==='Escape'?stop():tik()};
   e.insertAdjacentHTML('beforeend','<button class="main">Tik voor geluid</button>');
   e.onclick=ev=>{ev.stopPropagation();tik()};addEventListener('keydown',toets,true);document.addEventListener('visibilitychange',uit);
-  try{speechSynthesis.getVoices()}catch{} // laadt de stemmen alvast
   klok();
 }
 document.addEventListener('visibilitychange',xmas); // ook als de app al van gisteren openstond
