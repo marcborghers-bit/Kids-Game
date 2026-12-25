@@ -1,4 +1,4 @@
-"""Test de verjaardagsknuffels: de online dienst (lokaal, met wrangler) en het spel in een browser."""
+"""Test de verjaardagsknuffels en de dagtellers: de online dienst (lokaal, met wrangler) en het spel in een browser."""
 import base64, datetime, functools, http.server, json, os, pathlib, re, shutil, signal, socket, subprocess, sys, tempfile, threading, time
 import urllib.error, urllib.request, zoneinfo
 from playwright.sync_api import sync_playwright
@@ -57,11 +57,14 @@ def main():
     toml.write_text(toml.read_text().replace("limit = 60", "limit = 10000"))
     omg = {**os.environ, "CI": "1", "WRANGLER_SEND_METRICS": "false", "NO_PROXY": "127.0.0.1,localhost", "no_proxy": "127.0.0.1,localhost"}
     subprocess.run([*WRANGLER, "d1", "migrations", "apply", "getallenstraat", "--local"], cwd=d, env=omg, check=True, stdout=subprocess.DEVNULL)
+    uit = subprocess.run([*WRANGLER, "d1", "execute", "getallenstraat", "--local", "--json", "--command", "SELECT v FROM instelling WHERE k='cijfers'"],
+                         cwd=d, env=omg, check=True, capture_output=True, text=True).stdout
+    code = json.loads(uit)[0]["results"][0]["v"]
     log = open(f"{tmp}/log", "w+")
     dev = subprocess.Popen([*WRANGLER, "dev", "--port", str(dp), "--ip", "127.0.0.1", "--test-scheduled", "--var", f"ORIGINS:{url}", "--var", f"PUSH_TEST:{url}/push/"],
                            cwd=d, env=omg, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     try:
-        proef(url, api)
+        proef(url, api, code)
     except BaseException:
         log.seek(0)
         print(log.read()[-3000:], file=sys.stderr)
@@ -74,7 +77,7 @@ def main():
     print("Alles in orde")
 
 
-def proef(url, api):
+def proef(url, api, code):
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
     def vraag(pad, origin=url, **b):
@@ -85,6 +88,11 @@ def proef(url, api):
         except urllib.error.HTTPError as e:
             t = e.read()
             return e.code, json.loads(t) if t else {}
+
+    def cijfers():  # vandaag: nieuw in browser, nieuw als app, speelbeurten
+        t = opener.open(f"{api}/cijfers?code={code}").read().decode()
+        rij = re.search(r"Vandaag</th>(.*?)</tr>", t)[1]
+        return [int(x) for x in re.findall(r"<td>(\d+)</td>", rij)]
 
     def leeft():
         try:
@@ -108,9 +116,66 @@ def proef(url, api):
     assert vraag("/delen", sleutel="kort", naam="Noor", dag=md)[0] == 400
     assert vraag("/melding", sleutel=S(1), endpoint="https://elders.example/x")[0] == 400
 
+    # dagtellers: alleen bekende tellers, en het overzicht enkel met de code
+    assert vraag("/tel", wat="dag")[0] == 400 and vraag("/tel", wat=["web"])[0] == 400
+    assert vraag("/tel", origin="https://elders.example", wat="web")[0] == 403
+    for q in ["", "?code=", "?code=fout"]:
+        try:
+            opener.open(f"{api}/cijfers{q}")
+            raise AssertionError("overzicht zonder code")
+        except urllib.error.HTTPError as e:
+            assert e.code == 403
+    assert cijfers() == [0, 0, 0]
+
     with sync_playwright() as p:
         b = p.chromium.launch()
         fouten = []
+
+        # een toestel telt één keer als nieuw, en een speelbeurt telt vanaf het eerste antwoord, opnieuw na een half uur
+        c = b.new_context(viewport={"width": 390, "height": 700}, timezone_id="Europe/Brussels")
+        t = c.new_page()
+        t.clock.install(time="2026-06-15T09:00:00+02:00")
+        t.on("pageerror", lambda e: fouten.append(str(e)))
+        verstuurd = []
+        t.on("request", lambda r: verstuurd.append(r.post_data) if r.url.endswith("/tel") and r.method == "POST" else None)
+
+        def antwoord():
+            if t.is_visible("#pad"):
+                for _ in t.query_selector_all("[data-slot]"):
+                    t.click("#pad [data-k='1']")
+            t.click("#go")
+
+        t.goto(url)
+        t.wait_for_selector("#go:visible")
+        wacht(lambda: cijfers() == [1, 0, 0], "nieuw toestel niet geteld")
+        t.wait_for_timeout(300)
+        t.click("#go") if t.is_visible("#pad") else None  # leeg antwoord telt niet
+        t.wait_for_timeout(300)
+        assert cijfers() == [1, 0, 0]
+        antwoord()
+        wacht(lambda: cijfers() == [1, 0, 1], "speelbeurt niet geteld")
+        t.reload()
+        t.wait_for_selector("#go:visible")
+        antwoord()
+        t.wait_for_timeout(500)
+        assert cijfers() == [1, 0, 1], "herladen telde dubbel"
+        t.clock.fast_forward(31 * 60000)
+        t.reload()
+        t.wait_for_selector("#go:visible")
+        antwoord()
+        wacht(lambda: cijfers() == [1, 0, 2], "tweede speelbeurt niet geteld")
+        # via het icoon op het beginscherm
+        t.add_init_script("Object.defineProperty(navigator, 'standalone', { value: true })")
+        t.reload()
+        wacht(lambda: cijfers() == [1, 1, 2], "app niet geteld")
+        t.reload()
+        t.wait_for_timeout(500)
+        assert cijfers() == [1, 1, 2]
+        assert {k for x in verstuurd for k in json.loads(x)} == {"wat"}, "er gaat meer mee dan de teller"
+        if len(sys.argv) > 1:
+            t.goto(f"{api}/cijfers?code={code}")
+            t.screenshot(path=f"{sys.argv[1]}/cijfers.png")
+        c.close()
 
         def spel(meld=False):
             c = b.new_context(viewport={"width": 390, "height": 700}, timezone_id="Europe/Brussels")
