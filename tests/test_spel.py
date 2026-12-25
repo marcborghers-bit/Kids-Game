@@ -114,6 +114,7 @@ def main():
         g.reload()
         g.wait_for_selector("#go:visible")
         assert g.inner_text("#today") == stand, "werkt niet zonder internet"
+        assert g.evaluate("fetch('kerstman.mp3').then(r => r.blob()).then(b => b.size)") > 10000, "stem ontbreekt zonder internet"
         srv = server(port)
 
         g.click("#gear")
@@ -137,16 +138,18 @@ def main():
         x = open_spel(b, url, fouten, "2027-12-25")
         assert "Vrolijk kerstfeest!" in x.inner_text("#xmas")
         vraag = x.inner_text("#stage")
-        x.evaluate("""() => { window.gezegd = []; window.bel = 0;
-            speechSynthesis.speak = u => gezegd.push(u.text);
+        x.evaluate("""() => { window.stem = []; window.bel = 0;
+            const p = HTMLMediaElement.prototype.play;
+            HTMLMediaElement.prototype.play = function () { stem.push(this); return p.apply(this) };
             const s = AudioBufferSourceNode.prototype.start;
             AudioBufferSourceNode.prototype.start = function (...a) { bel++; return s.apply(this, a) } }""")
         x.click("#xmas button")
-        assert x.evaluate("gezegd") == ["Ho! Ho! Ho! Vrolijk kerstfeest!"] and x.evaluate("bel") > 10
+        x.wait_for_function("stem.length === 1 && stem[0].currentTime > .3 && stem[0].duration > 3")
+        assert x.evaluate("bel") > 10
         assert x.is_visible("#xmas") and not x.is_visible("#xmas button")
         x.click("#xmas")
         x.wait_for_selector("#xmas", state="hidden")
-        assert x.inner_text("#stage") == vraag
+        assert x.inner_text("#stage") == vraag and x.evaluate("stem[0].paused")
         x.reload()
         x.wait_for_selector("#xmas:visible")
         x.wait_for_selector("#xmas", state="hidden", timeout=12000)

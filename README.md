@@ -27,4 +27,4 @@ Verander het webadres later liever niet: de gegevens op elk toestel horen bij da
 
 ## Licentie
 
-Het spel valt onder de MIT-licentie, zie `LICENSE`. De lettertypes Andika en Baloo 2 vallen onder hun eigen licenties in `public/LICENSE-*.txt`.
+Het spel valt onder de MIT-licentie, zie `LICENSE`. De lettertypes Andika en Baloo 2 vallen onder hun eigen licenties in `public/LICENSE-*.txt`. De stem van de Kerstman (`public/kerstman.mp3`) is een computerstem, gemaakt met Supertonic 3 en daarna verlaagd.
