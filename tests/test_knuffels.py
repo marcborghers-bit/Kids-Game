@@ -132,7 +132,7 @@ def proef(url, api, code):
         fouten = []
 
         # een toestel telt één keer als nieuw, en een speelbeurt telt vanaf het eerste antwoord, opnieuw na een half uur
-        c = b.new_context(viewport={"width": 390, "height": 700}, timezone_id="Europe/Brussels")
+        c = b.new_context(viewport={"width": 390, "height": 700}, locale="nl-BE", timezone_id="Europe/Brussels")
         t = c.new_page()
         t.clock.install(time="2026-06-15T09:00:00+02:00")
         t.on("pageerror", lambda e: fouten.append(str(e)))
@@ -178,7 +178,7 @@ def proef(url, api, code):
         c.close()
 
         def spel(meld=False):
-            c = b.new_context(viewport={"width": 390, "height": 700}, timezone_id="Europe/Brussels")
+            c = b.new_context(viewport={"width": 390, "height": 700}, locale="nl-BE", timezone_id="Europe/Brussels")
             if meld:
                 c.grant_permissions(["notifications"], origin=url)
             g = c.new_page()

@@ -21,6 +21,7 @@ jobs:
         with:
           node-version: '22'
       - run: pip install playwright pillow && playwright install --with-deps chromium
+      - run: python tests/test_taal.py
       - run: python tests/test_spel.py
       - run: python tests/test_knuffels.py
 

@@ -105,13 +105,13 @@ header{background:#12667c;color:#fff;padding:7px 16px;height:58px}#kid{width:42p
 </style>
 <header><div class="bar"><img id="kid" alt="" hidden><h1 id="title">De Getallenstraat</h1><button id="gear">Instellingen</button></div></header>
 <div id="game">
-<section id="prize" aria-label="Beloning"><div id="frame"><div id="pic"></div><svg id="cover" preserveAspectRatio="none" viewBox="0 0 1 1" role="img" aria-label="Verborgen foto"></svg></div><div id="days" aria-hidden="true"></div><p id="today"></p><div id="hint" aria-live="polite"></div></section>
-<main id="play"><p id="ask">Even laden…</p><section id="stage"></section><p id="say" aria-live="polite"></p><div id="dock"><div id="pad" hidden></div><button id="go" class="main" hidden>Klaar</button></div></main>
+<section id="prize" data-l aria-label="Beloning"><div id="frame"><div id="pic"></div><svg id="cover" preserveAspectRatio="none" viewBox="0 0 1 1" role="img" data-l aria-label="Verborgen foto"></svg></div><div id="days" aria-hidden="true"></div><p id="today"></p><div id="hint" aria-live="polite"></div></section>
+<main id="play"><p id="ask" data-t>Even laden…</p><section id="stage"></section><p id="say" aria-live="polite"></p><div id="dock"><div id="pad" hidden></div><button id="go" class="main" hidden data-t>Klaar</button></div></main>
 </div>
-<div id="win" role="dialog" aria-modal="true" aria-label="Beloning verdiend" hidden></div>
-<div id="feest" role="dialog" aria-modal="true" aria-label="Verjaardag" hidden></div>
+<div id="win" role="dialog" aria-modal="true" data-l aria-label="Beloning verdiend" hidden></div>
+<div id="feest" role="dialog" aria-modal="true" data-l aria-label="Verjaardag" hidden></div>
 <div id="xmas" role="status" hidden></div>
-<div id="nieuws" role="dialog" aria-modal="true" aria-label="Nieuws uit de Getallenstraat" hidden></div>
+<div id="nieuws" role="dialog" aria-modal="true" data-l aria-label="Nieuws uit de Getallenstraat" hidden></div>
 <div id="wat" role="dialog" aria-modal="true" aria-labelledby="watkop" hidden></div>
 <style>
 #set{max-width:760px;margin:auto;padding:16px 16px 48px}#set p{margin:0 0 10px}
@@ -123,15 +123,22 @@ input[type=checkbox]{width:20px;height:20px;accent-color:#08708a;flex:none}
 .warn{color:var(--ten);font-weight:700}
 @media(max-width:560px){.card{grid-template-columns:minmax(0,1fr)}.card img{width:100%;height:170px}}
 </style>
-<section id="gate" hidden style="max-width:420px;margin:auto;padding:28px 16px"><h2 id="sum"></h2><p>Even controleren of er een volwassene meekijkt.</p><input id="gatein" inputmode="numeric" autocomplete="off" aria-label="Antwoord"><div class="acts"><button class="main" id="gateok">Openen</button><button id="gateno">Terug naar het spel</button></div></section>
+<section id="gate" hidden style="max-width:420px;margin:auto;padding:28px 16px"><h2 id="sum"></h2><p data-t>Even controleren of er een volwassene meekijkt.</p><input id="gatein" inputmode="numeric" autocomplete="off" data-l aria-label="Antwoord"><div class="acts"><button class="main" id="gateok" data-t>Openen</button><button id="gateno" data-t>Terug naar het spel</button></div></section>
 <section id="set" hidden></section>
 <script src="dienst.js"></script>
+<script src="taal.js"></script>
 <script>{
 const $=i=>document.getElementById(i),esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
-const rnd=n=>Math.random()*n|0,rep=(n,h)=>h.repeat(Math.max(0,n)),times=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),pl=(n,a,b)=>n+' '+(n===1?a:b);
-const U=['','een','twee','drie','vier','vijf','zes','zeven','acht','negen'],T=['','tien','twintig','dertig','veertig','vijftig','zestig','zeventig','tachtig','negentig'],S=['tien','elf','twaalf','dertien','veertien','vijftien','zestien','zeventien','achttien','negentien'];
-const word=n=>n<10?U[n]:n<20?S[n-10]:n%10?U[n%10]+(/e$/.test(U[n%10])?'ën':'en')+T[n/10|0]:T[n/10|0];
-const M={plus:'Optellen',min:'Aftrekken',maal:'Tafels (3 × 5)',deel:'Deeltafels (15 : 5)',split:'Splitsen (8 = 5 + …)',leg:'Getal leggen',te:'Tientallen en eenheden',buur:'Buurgetallen',tien:'Buurtientallen'};
+const rnd=n=>Math.random()*n|0,rep=(n,h)=>h.repeat(Math.max(0,n)),times=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),pl=(n,a,b)=>n+' '+(n===1||taal==='fr'&&!n?a:b);
+/* talen: L`tekst` geeft de tekst in de gekozen taal, N`tekst` markeert een tekst die pas later door L gaat. Vertalingen staan in taal.js. */
+let taal='nl';
+const N=x=>x[0],L=(x,...v)=>vertaal(taal,x,v),word=n=>TELWOORD[taal].woord(n);
+function kiesTaal(){taal=welkeTaal(p.taal);document.documentElement.lang=TAALCODE[taal];
+  document.querySelectorAll('[data-t]').forEach(e=>{e.dataset.t||=e.textContent;e.textContent=L(e.dataset.t)});
+  document.querySelectorAll('[data-l]').forEach(e=>{e.dataset.l||=e.getAttribute('aria-label');e.setAttribute('aria-label',L(e.dataset.l))});
+  $('gear').textContent=view==='game'?L`Instellingen`:L`Naar het spel`;
+  $('pad').innerHTML=[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${n}</button>`).join('')+`<button class="del" data-k="del">${L`Wissen`}</button>`}
+const M={plus:N`Optellen`,min:N`Aftrekken`,maal:N`Tafels (3 × 5)`,deel:N`Deeltafels (15 : 5)`,split:N`Splitsen (8 = 5 + …)`,leg:N`Getal leggen`,te:N`Tientallen en eenheden`,buur:N`Buurgetallen`,tien:N`Buurtientallen`};
 const C=['#c8372d','#f0e2c8','#2f8796','#e5a23c','#a8463c','#f7f3ea','#3f6f8f','#d9694a','#eac46a','#7d3b46'];
 const H=[120,145,108,136,152,114,140,122,150,126];
 
@@ -139,12 +146,13 @@ const STREET=`<svg viewBox="0 0 1000 270" preserveAspectRatio="xMidYMax slice"><
 C.map((c,i)=>{const h=H[i],x=22+i*96,y=250-h;return `<g class="house"><path d="M${x} 250V${y}h12v-14h12v-14h12v-12h20v12h12v14h12v14h12V250Z" fill="${c}"/><path d="M${x+70} 250V${y-14}h10v14h12V250Z" fill="#000" opacity=".13"/><path d="M${x-2} ${y}h14v-14h12v-14h12v-12h20v12h12v14h12v14h14v-6h-12v-14h-12v-14h-12v-12h-24v12h-12v14h-12v14h-12Z" fill="#fff"/><rect class="win" x="${x+37}" y="${y-18}" width="18" height="20" rx="9"/><rect class="win" x="${x+14}" y="${y+16}" width="24" height="30"/><rect class="win" x="${x+54}" y="${y+16}" width="24" height="30"/><path d="M${x+12} ${y+46}h28v5h-28zM${x+52} ${y+46}h28v5h-28z" fill="#fff"/><path d="M${x+34} 250v-34q12-14 24 0v34Z" fill="#4a2a26"/><path class="star" transform="translate(${x+46} ${y-58})" d="M0-15 4-5 15-4 7 3 9 14 0 8-9 14-7 3-15-4-4-5Z" fill="#fff3a6"/></g>`}).join('')+
 `<path d="M0 248Q250 238 500 248T1000 246V270H0Z" fill="#fff"/><g transform="translate(446)"><path d="M-22 246q-26-4-22-28q14 2 26 18Z" fill="#e2702a"/><path d="M-44 218q3 8 10 8l-2-6Z" fill="#fff"/><ellipse cx="-4" cy="238" rx="21" ry="13" fill="#e2702a"/><path d="M-16 246v12M-6 247v11M5 247v11M12 245v13" stroke="#3a241c" stroke-width="5" stroke-linecap="round"/><path d="M2 206l4 14h16l6-14 5 20q0 14-17 18Q-1 238-2 226Z" fill="#e2702a"/><path d="M16 244q-9-3-13-10 9-3 13 2 5-5 14-2-4 8-14 10Z" fill="#fff"/><circle cx="9" cy="228" r="2.4"/><circle cx="23" cy="228" r="2.4"/><circle cx="16" cy="241" r="3"/><path d="M-2 243q12 6 26 0l1 6q-14 6-28 0Z" fill="#08708a"/></g>`)+`</svg>`;
 /* bewaarde gegevens: p. Vraag van dit moment: s. */
-let p={t:0,set:{modes:Object.keys(M),tables:[1,2,5,10],upto:10,sum:20,brug:'alle',nums:'11-99',split:'5-10'},rewards:[],active:'',kid:{name:'',asset:''},jarig:{sleutel:'',naam:'',dag:'',deelt:false,meld:false,gevraagd:'',gezien:0},tel:{web:false,app:false,laatst:0},nieuws:'',nieuwsouder:'',demo:{id:'demo',name:'Het winterstraatje',days:1,per:15,ratio:1.7,got:[],secret:false},miss:[]};
+let p={t:0,taal:'',set:{modes:Object.keys(M),tables:[1,2,5,10],upto:10,sum:20,brug:'alle',nums:'11-99',split:'5-10'},rewards:[],active:'',kid:{name:'',asset:''},jarig:{sleutel:'',naam:'',dag:'',deelt:false,meld:false,gevraagd:'',gezien:0},tel:{web:false,app:false,laatst:0},nieuws:'',nieuwsouder:'',demo:{id:'demo',name:'Het winterstraatje',days:1,per:15,ratio:1.7,got:[],secret:false},miss:[]};
 let s={count:0,again:[],q:null,v:[],at:0,tries:0,done:false,wait:false},view='game',ready=false,assets=null,ref=null,cloud=false,busy=false,dirty=false,note='',drop='';
 const KEY='getallenstraat2',clone=x=>JSON.parse(JSON.stringify(x));
-const adopt=d=>{const n=clone(d);if(n.set?.modes&&!('sum' in n.set))n.set.modes=['plus','min',...n.set.modes];p={...p,...n,set:{...p.set,...n.set},jarig:{...p.jarig,...n.jarig},tel:{...p.tel,...n.tel}}};
-try{const o=JSON.parse(localStorage.getItem(KEY)||'null'),old=JSON.parse(localStorage.getItem('getallenstraat')||'null');if(o)adopt(o);else if(old?.max<100)p.set.nums='11-'+old.max}catch{}
-async function push(){if(!cloud||busy)return;busy=true;while(dirty){dirty=false;try{await ref.set(clone(p));note=''}catch{note='Bewaren is niet gelukt. Mogelijk is de opslag van dit toestel vol.';break}}busy=false;if(view==='set')$('note').textContent=note}
+/* wie al speelde voor er talen waren, blijft Nederlands zien */
+const adopt=d=>{const n=clone(d);n.taal??='nl';if(n.set?.modes&&!('sum' in n.set))n.set.modes=['plus','min',...n.set.modes];p={...p,...n,set:{...p.set,...n.set},jarig:{...p.jarig,...n.jarig},tel:{...p.tel,...n.tel}}};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null'),old=JSON.parse(localStorage.getItem('getallenstraat')||'null');if(o)adopt(o);else if(old){p.taal='nl';if(old.max<100)p.set.nums='11-'+old.max}}catch{}
+async function push(){if(!cloud||busy)return;busy=true;while(dirty){dirty=false;try{await ref.set(clone(p));note=''}catch{note=L`Bewaren is niet gelukt. Mogelijk is de opslag van dit toestel vol.`;break}}busy=false;if(view==='set')$('note').textContent=note}
 function save(){p.t=Date.now();dirty=true;try{localStorage.setItem(KEY,JSON.stringify(p))}catch{}push()}
 
 /* beloning */
@@ -153,9 +161,10 @@ const cur=()=>p.rewards.find(r=>r.id===p.active)||p.rewards.find(r=>r.got.length
 const total=r=>r.days*r.per,full=r=>r.got.length>=total(r),left=r=>r.per-(r.day?.d===today()?r.day.n:0);
 function tiles(n,ratio){const R=Math.max(1,Math.min(n,Math.round(Math.sqrt(n/ratio)))),o=[];for(let y=0;y<R;y++){const c=Math.floor((y+1)*n/R)-Math.floor(y*n/R);for(let x=0;x<c;x++)o.push([x/c,y/R,1/c,1/R])}return o}
 const TC=['#c8372d','#e5a23c','#2f8796','#f0e2c8','#d9694a','#3f6f8f','#eac46a'];
+const rnaam=r=>r.id==='demo'?L`Het winterstraatje`:r.name;
 let shown='';const PH={},blob=a=>PH[a]||'';
 function win(){const r=cur();if(!full(r)||view!=='game')return;const k=p.kid,more=p.rewards.some(x=>!full(x));
-  $('win').innerHTML=`${k.asset?`<img class="face" alt="" src="${blob(k.asset)}">`:''}<h2>Proficiat${k.name?', '+esc(k.name):''}!</h2><p>Je hebt dit verdiend: <b>${esc(r.name||'je beloning')}</b></p>${r.asset?`<img class="foto" alt="" src="${blob(r.asset)}">`:`<div class="foto">${STREET}</div>`}<div class="acts" style="justify-content:center">${more?'<button class="main" id="nextprize">Volgende foto</button>':''}<button id="winok">Verder oefenen</button></div>`;
+  $('win').innerHTML=`${k.asset?`<img class="face" alt="" src="${blob(k.asset)}">`:''}<h2>${k.name?L`Proficiat, ${esc(k.name)}!`:L`Proficiat!`}</h2><p>${L`Je hebt dit verdiend:`} <b>${esc(rnaam(r)||L`je beloning`)}</b></p>${r.asset?`<img class="foto" alt="" src="${blob(r.asset)}">`:`<div class="foto">${STREET}</div>`}<div class="acts" style="justify-content:center">${more?`<button class="main" id="nextprize">${L`Volgende foto`}</button>`:''}<button id="winok">${L`Verder oefenen`}</button></div>`;
   $('win').hidden=false;$('winok').focus({preventScroll:true})}
 function prize(fresh=-1){
   const r=cur(),n=total(r),got=new Set(r.got),f=full(r);
@@ -164,20 +173,22 @@ function prize(fresh=-1){
   if(shown!==r.id+r.asset){shown=r.id+r.asset;$('pic').innerHTML=r.asset?`<img alt="" src="${blob(r.asset)}">`:STREET}
   $('days').innerHTML=r.days>1?times(r.days,i=>`<i><b style="width:${Math.max(0,Math.min(1,r.got.length/r.per-i))*100}%"></b></i>`):`<i><b style="width:${r.got.length/n*100}%"></b></i>`;
   const l=left(r),more=p.rewards.some(x=>!full(x));
-  const k=p.kid;$('title').textContent=k.name?`Hallo ${k.name}!`:'De Getallenstraat';$('kid').hidden=!k.asset;if(k.asset&&$('kid').dataset.a!==k.asset){$('kid').dataset.a=k.asset;$('kid').src=blob(k.asset)}
+  const k=p.kid;$('title').textContent=k.name?L`Hallo ${k.name}!`:'De Getallenstraat';$('kid').hidden=!k.asset;if(k.asset&&$('kid').dataset.a!==k.asset){$('kid').dataset.a=k.asset;$('kid').src=blob(k.asset)}
   $('days').className=k.asset?'k':'';if(k.asset)$('days').insertAdjacentHTML('beforeend',`<img alt="" src="${blob(k.asset)}" style="left:${r.got.length/n*100}%">`);
-  $('today').textContent=f?`Verdiend: ${r.name||'je beloning'}! Tik op de foto.`:(r.secret?'Wat zou het zijn? ':`Je speelt voor: ${r.name||'een verrassing'}. `)+(l>0?`Vandaag nog ${pl(l,'stukje','stukjes')}.`:'Alle stukjes van vandaag zijn verdiend. Morgen komen er nieuwe!');
+  $('today').textContent=f?L`Verdiend: ${rnaam(r)||L`je beloning`}! Tik op de foto.`:(r.secret?L`Wat zou het zijn?`:L`Je speelt voor: ${rnaam(r)||L`een verrassing`}.`)+' '+(l>0?L`Vandaag nog ${pl(l,L`stukje`,L`stukjes`)}.`:L`Alle stukjes van vandaag zijn verdiend. Morgen komen er nieuwe!`);
 }
 function earn(){const r=cur();if(full(r)||left(r)<=0)return -1;
   const g=new Set(r.got),free=Array.from({length:total(r)},(_,i)=>i).filter(i=>!g.has(i)),i=free[rnd(free.length)];
   r.got.push(i);r.day={d:today(),n:r.per-left(r)+1};if(full(r))p.active=r.id;return i}
 
 /* getallen */
-function nums(t,lo,hi){const o=new Set;for(const x of String(t).replace(/\s*(-|–|t\/m|tot en met|tot)\s*/g,'-').split(/[,;\s]+/)){const m=x.match(/^(\d+)(?:-(\d+))?$/);if(!m)continue;const a=+m[1],b=+(m[2]??a);for(let n=Math.max(lo,Math.min(a,b));n<=Math.min(hi,Math.max(a,b));n++)o.add(n)}return[...o]}
+function nums(t,lo,hi){const o=new Set;for(const x of String(t).replace(/\s*(-|–|t\/m|tot en met|tot|jusqu[’']à|à|to)\s*/g,'-').split(/[,;\s]+/)){const m=x.match(/^(\d+)(?:-(\d+))?$/);if(!m)continue;const a=+m[1],b=+(m[2]??a);for(let n=Math.max(lo,Math.min(a,b));n<=Math.min(hi,Math.max(a,b));n++)o.add(n)}return[...o]}
 const FIT={leg:n=>n>0&&n<100,te:n=>n>0&&n<100,buur:n=>n>0&&n<100,tien:n=>n%10&&n<100};
 const som=k=>k==='plus'||k==='min',brug=q=>q.a%10+(q.n-q.a)%10>10;
 const pool=k=>som(k)?Array.from({length:p.set.sum-1},(_,i)=>i+2):k==='split'?nums(p.set.split,2,100):k==='maal'||k==='deel'?p.set.tables:nums(p.set.nums,1,100).filter(FIT[k]);
 const name=q=>q.k==='plus'?`${q.a} + ${q.n-q.a}`:q.k==='min'?`${q.n} − ${q.a}`:q.k==='maal'?`${q.a} × ${q.n}`:q.k==='deel'?`${q.a*q.n} : ${q.n}`:q.k==='split'?`${q.n} splitsen`:String(q.n);
+/* name() blijft in p.miss bewaard, dus altijd in dezelfde vorm. toonnaam() maakt er de gekozen taal van. */
+const toonnaam=x=>x.replace(/^(\d+) splitsen$/,(m,n)=>L`${n} splitsen`).replace(/^(\d+) : (\d+)$/,(m,a,b)=>L`${a} : ${b}`);
 const answers=q=>q.k==='plus'?[q.n]:q.k==='min'?[q.n-q.a]:q.k==='buur'?[q.n+q.d]:q.k==='tien'?[(q.n/10|0)*10+(q.d>0?10:0)]:q.k==='maal'?[q.a*q.n]:q.k==='deel'?[q.a]:q.k==='split'?[q.n-q.a]:[q.n/10|0,q.n%10];
 function make(){
   if(s.again.length&&s.again[0].due<=s.count)return s.again.shift().q;
@@ -190,12 +201,12 @@ const pads=k=>k==='leg'||k==='te';
 function next(){s.q=make();s.count++;s.v=s.q.k==='leg'?[0,0]:s.q.k==='te'?['','']:[''];s.at=0;s.tries=0;s.done=false;draw()}
 const blocks=(t,e)=>[`<div class="blocks" aria-hidden="true">${rep(t,'<span class="rod"></span>')}</div>`,`<div class="blocks" aria-hidden="true">${rep(e,'<span class="cube"></span>')}</div>`];
 function draw(){
-  prize();$('hint').innerHTML='';tell('');$('go').hidden=false;$('go').textContent='Klaar';
-  const{k,n,d,a}=s.q,where=d<0?'vóór':'na';$('pad').hidden=k==='leg';
-  $('ask').textContent={leg:'Leg dit getal met tientallen en eenheden.',buur:`Welk getal woont er net ${where} ${n}?`,tien:`Welk tiental woont er ${where} ${n}?`,te:`Splits ${n} in tientallen en eenheden.`,split:`Wat hoort erbij om ${n} te maken?`,plus:'Tel op. Hoeveel is het samen?',min:'Trek af. Hoeveel blijft er over?',maal:'Hoeveel is dit samen?',deel:'Hoeveel is dit?'}[k];
-  const slot=i=>`<button class="slot big" data-slot="${i}" aria-label="Antwoord"></button>`,home=x=>`<div class="home"><i></i>${x}</div>`,te=f=>`<div class="two">${['t','e'].map((c,i)=>`<div class="col ${c}"><b>${i?'Eenheden':'Tientallen'}</b>${f(i)}</div>`).join('')}</div>`,big=x=>`<div class="big">${x}</div>`;
-  $('stage').innerHTML=k==='leg'?`<div class="row"><div class="big"${word(n).length>9?' style="font-size:26px;white-space:nowrap"':''}>${word(n)}</div><button data-say>Luister</button></div>`+te(i=>`<div id="b${i}"></div><div class="step"><button data-add="${i},-1" aria-label="Eentje minder">−</button><span class="big" id="c${i}"></span><button data-add="${i},1" aria-label="Eentje meer">+</button></div>`)
-  :k==='te'?`<div class="tens">${big(n)}${te(slot)}</div>`:k==='maal'||k==='deel'||som(k)?`<div class="row">${big(name(s.q)+' =')}${slot(0)}</div>`
+  prize();$('hint').innerHTML='';tell('');$('go').hidden=false;$('go').textContent=L`Klaar`;
+  const{k,n,d,a}=s.q,where=d<0?L`vóór`:L`na`;$('pad').hidden=k==='leg';
+  $('ask').textContent={leg:L`Leg dit getal met tientallen en eenheden.`,buur:L`Welk getal woont er net ${where} ${n}?`,tien:L`Welk tiental woont er ${where} ${n}?`,te:L`Splits ${n} in tientallen en eenheden.`,split:L`Wat hoort erbij om ${n} te maken?`,plus:L`Tel op. Hoeveel is het samen?`,min:L`Trek af. Hoeveel blijft er over?`,maal:L`Hoeveel is dit samen?`,deel:L`Hoeveel is dit?`}[k];
+  const slot=i=>`<button class="slot big" data-slot="${i}" aria-label="${L`Antwoord`}"></button>`,home=x=>`<div class="home"><i></i>${x}</div>`,te=f=>`<div class="two">${['t','e'].map((c,i)=>`<div class="col ${c}"><b>${i?L`Eenheden`:L`Tientallen`}</b>${f(i)}</div>`).join('')}</div>`,big=x=>`<div class="big">${x}</div>`;
+  $('stage').innerHTML=k==='leg'?`<div class="row"><div class="big"${word(n).length>9?` style="font-size:${word(n).length>15?21:26}px;white-space:nowrap"`:''}>${word(n)}</div><button data-say>${L`Luister`}</button></div>`+te(i=>`<div id="b${i}"></div><div class="step"><button data-add="${i},-1" aria-label="${L`Eentje minder`}">−</button><span class="big" id="c${i}"></span><button data-add="${i},1" aria-label="${L`Eentje meer`}">+</button></div>`)
+  :k==='te'?`<div class="tens">${big(n)}${te(slot)}</div>`:k==='maal'||k==='deel'||som(k)?`<div class="row">${big(toonnaam(name(s.q))+' =')}${slot(0)}</div>`
   :k==='split'?`<div class="split"><i></i>${big(n)}<div><div>${(d<0?[slot(0),big(a)]:[big(a),slot(0)]).join('')}</div></div></div>`
   :`<div class="row">${(d<0?[slot(0),big(n)]:[big(n),slot(0)]).map(home).join('')}</div>`;
   vals();
@@ -207,20 +218,20 @@ function vals(){
 function tell(t,ok){$('say').textContent=t;$('say').className=ok?'ok':''}
 function tip(q,v,a){
   if(pads(q.k)){
-    if(v[0]===a[1]&&v[1]===a[0])return'Bijna! De tientallen en de eenheden zijn van plaats gewisseld.';
-    if(v[0]===a[0])return'De tientallen zijn juist. Kijk nog eens naar de eenheden.';
-    if(v[1]===a[1])return'De eenheden zijn juist. Kijk nog eens naar de tientallen.';
-    return q.n<20?'Dit getal is kleiner dan 20.':q.k==='leg'?'Zoek eerst het tiental in het woord. Leg dat eerst.':'Het eerste cijfer vertelt hoeveel tientallen er zijn.'}
+    if(v[0]===a[1]&&v[1]===a[0])return L`Bijna! De tientallen en de eenheden zijn van plaats gewisseld.`;
+    if(v[0]===a[0])return L`De tientallen zijn juist. Kijk nog eens naar de eenheden.`;
+    if(v[1]===a[1])return L`De eenheden zijn juist. Kijk nog eens naar de tientallen.`;
+    return q.n<20?L`Dit getal is kleiner dan 20.`:q.k==='leg'?L`Zoek eerst het tiental in het woord. Leg dat eerst.`:L`Het eerste cijfer vertelt hoeveel tientallen er zijn.`}
   if(som(q.k)){const b=q.n-q.a,[x,y]=q.k==='plus'?[q.a,b]:[q.n,q.a],z=mid(q);
-    if(z)return q.k==='plus'?`Ga eerst naar ${z}: ${x} + ${z-x}. Doe er dan nog ${y-z+x} bij.`:`Ga eerst terug naar ${z}: ${x} − ${x-z}. Doe er dan nog ${y-x+z} af.`;
-    return q.k==='plus'?`Begin bij ${x} en tel ${y} verder.`:`Begin bij ${x} en tel ${y} terug.`}
-  if(q.k==='maal')return q.a===1?`1 × ${q.n} is één groepje van ${q.n}.`:`Denk aan ${q.a-1} × ${q.n} = ${(q.a-1)*q.n}. Doe er nog ${q.n} bij.`;
-  if(q.k==='deel')return`Denk aan de tafel van ${q.n}: hoeveel keer ${q.n} is ${q.a*q.n}?`;
-  if(q.k==='split')return v[0]+q.a>q.n?'Dat is te veel. Probeer een kleiner getal.':'Dat is te weinig. Probeer een groter getal.';
-  if(q.k==='tien'&&v[0]%10)return'Een tiental eindigt altijd op een 0.';
-  if(q.k==='tien'&&v[0]===a[0]-q.d*10)return`Dat is het tiental aan de andere kant van ${q.n}.`;
-  if(q.k==='buur'&&v[0]===q.n-q.d)return'Dat is de buur aan de andere kant.';
-  return q.d<0?'Vóór betekent: ga terug op de getallenlijn.':'Na betekent: ga verder op de getallenlijn.';
+    if(z)return q.k==='plus'?L`Ga eerst naar ${z}: ${x} + ${z-x}. Doe er dan nog ${y-z+x} bij.`:L`Ga eerst terug naar ${z}: ${x} − ${x-z}. Doe er dan nog ${y-x+z} af.`;
+    return q.k==='plus'?L`Begin bij ${x} en tel ${y} verder.`:L`Begin bij ${x} en tel ${y} terug.`}
+  if(q.k==='maal')return q.a===1?L`1 × ${q.n} is één groepje van ${q.n}.`:L`Denk aan ${q.a-1} × ${q.n} = ${(q.a-1)*q.n}. Doe er nog ${q.n} bij.`;
+  if(q.k==='deel')return L`Denk aan de tafel van ${q.n}: hoeveel keer ${q.n} is ${q.a*q.n}?`;
+  if(q.k==='split')return v[0]+q.a>q.n?L`Dat is te veel. Probeer een kleiner getal.`:L`Dat is te weinig. Probeer een groter getal.`;
+  if(q.k==='tien'&&v[0]%10)return L`Een tiental eindigt altijd op een 0.`;
+  if(q.k==='tien'&&v[0]===a[0]-q.d*10)return L`Dat is het tiental aan de andere kant van ${q.n}.`;
+  if(q.k==='buur'&&v[0]===q.n-q.d)return L`Dat is de buur aan de andere kant.`;
+  return q.d<0?L`Vóór betekent: ga terug op de getallenlijn.`:L`Na betekent: ga verder op de getallenlijn.`;
 }
 /* tussenstop op een tiental, alleen als de som daar voorbij gaat */
 function mid(q){if(!brug(q))return 0;return q.k==='plus'?Math.ceil(q.a/10)*10:Math.floor(q.n/10)*10}
@@ -229,36 +240,36 @@ function jump(q){
   const arc=(a,b)=>{const m=(x(a)+x(b))/2;return`<path d="M${x(a)} 88Q${m} 18 ${x(b)} 88" fill="none" stroke="var(--one)" stroke-width="4"/><text x="${m}" y="40" text-anchor="middle" font-size="24" font-weight="700" fill="var(--one)">${sg}${Math.abs(b-a)}</text>`};
   const st=hi-lo>50?20:10;let o='';for(let n=lo;n<=hi;n+=10)o+=`<path d="M${x(n)} 82v14" stroke="var(--ink)" stroke-width="3"/>`+((n-lo)%st||n===to&&n!==f?'':`<text x="${x(n)}" y="122" text-anchor="middle" font-size="21" fill="var(--ink)">${n}</text>`);
   const pt=(n,l,c)=>`<circle cx="${x(n)}" cy="88" r="8" fill="${c}"/><text x="${x(n)}" y="150" text-anchor="middle" font-size="27" font-weight="700" fill="${c}">${l}</text>`;
-  return`<svg viewBox="0 0 620 158" role="img" aria-label="Sprongen op de getallenlijn"><path d="M12 88h596" stroke="var(--ink)" stroke-width="3"/>${o}${z?arc(f,z)+arc(z,to):arc(f,to)}${pt(f,f,'var(--ten)')}${pt(to,'?','var(--ten)')}</svg>`}
+  return`<svg viewBox="0 0 620 158" role="img" aria-label="${L`Sprongen op de getallenlijn`}"><path d="M12 88h596" stroke="var(--ink)" stroke-width="3"/>${o}${z?arc(f,z)+arc(z,to):arc(f,to)}${pt(f,f,'var(--ten)')}${pt(to,'?','var(--ten)')}</svg>`}
 const dots=(rows,cols,f=()=>'')=>`<div class="dots" aria-hidden="true">${times(rows,r=>`<div>${times(cols(r),c=>`<i class="${f(r,c)}"></i>`)}</div>`)}</div>`;
 function help(q,a){
   const t=q.n/10|0,e=q.n%10;
-  if(q.k==='leg')return`<p>${q.n<10?`Er zijn <b class="t">geen tientallen</b>.`:q.n<20?`<b>${word(q.n)}</b> is <b class="t">10</b> en nog <b class="e">${e}</b>.`:`Je hoort <b class="t">${T[t]}</b>${e?` en <b class="e">${U[e]}</b>`:' en geen eenheden'}. Leg eerst <b class="t">${t*10}</b>.`}</p>`;
-  if(som(q.k)){if(q.n>20)return jump(q);const keep=q.k==='plus'?q.a:q.n-q.a;return(q.k==='plus'?`<p>${q.a} volle en ${q.n-q.a} open rondjes. Hoeveel samen?</p>`:`<p>De ${q.a} open rondjes gaan weg. Hoeveel volle blijven er?</p>`)+dots(Math.ceil(q.n/10),r=>Math.min(10,q.n-r*10),(r,c)=>r*10+c<keep?'':'o')}
+  if(q.k==='leg'){const w=TELWOORD[taal];return`<p>${q.n<10?L`Er zijn <b class="t">geen tientallen</b>.`:q.n<20?L`<b>${word(q.n)}</b> is <b class="t">10</b> en nog <b class="e">${e}</b>.`:e?L`Je hoort <b class="t">${w.T[t]}</b> en <b class="e">${w.U[e]}</b>.`:L`Je hoort <b class="t">${w.T[t]}</b> en geen eenheden.`} ${L`Leg eerst <b class="t">${t*10}</b>.`}</p>`}
+  if(som(q.k)){if(q.n>20)return jump(q);const keep=q.k==='plus'?q.a:q.n-q.a;return(q.k==='plus'?`<p>${L`${q.a} volle en ${q.n-q.a} open rondjes. Hoeveel samen?`}</p>`:`<p>${L`De ${q.a} open rondjes gaan weg. Hoeveel volle blijven er?`}</p>`)+dots(Math.ceil(q.n/10),r=>Math.min(10,q.n-r*10),(r,c)=>r*10+c<keep?'':'o')}
   if(q.k==='te')return`<div class="two">${blocks(t,e).map((b,i)=>`<div class="col ${'te'[i]}">${b}</div>`).join('')}</div>`;
-  if(q.k==='maal'||q.k==='deel')return`<p>${q.k==='maal'?`${pl(q.a,'rij','rijen')} van ${q.n}. Tel ze samen.`:`Rijen van ${q.n}. Hoeveel rijen zijn er?`}</p>`+dots(q.a,()=>q.n);
-  if(q.k==='split'){if(q.n<=20)return'<p>Tel de open rondjes.</p>'+dots(Math.ceil(q.n/10),r=>Math.min(10,q.n-r*10),(r,c)=>r*10+c<q.a?'':'o');
-    const z=Math.ceil(q.a/10)*10;return`<p>${z>q.a&&z<q.n?`Spring van ${q.a} naar ${z}, en dan van ${z} naar ${q.n}. Tel je sprongen samen.`:`Ga op de getallenlijn van ${q.a} naar ${q.n}. Hoe groot is die sprong?`}</p>`}
+  if(q.k==='maal'||q.k==='deel')return`<p>${q.k==='maal'?L`${pl(q.a,L`rij`,L`rijen`)} van ${q.n}. Tel ze samen.`:L`Rijen van ${q.n}. Hoeveel rijen zijn er?`}</p>`+dots(q.a,()=>q.n);
+  if(q.k==='split'){if(q.n<=20)return`<p>${L`Tel de open rondjes.`}</p>`+dots(Math.ceil(q.n/10),r=>Math.min(10,q.n-r*10),(r,c)=>r*10+c<q.a?'':'o');
+    const z=Math.ceil(q.a/10)*10;return`<p>${z>q.a&&z<q.n?L`Spring van ${q.a} naar ${z}, en dan van ${z} naar ${q.n}. Tel je sprongen samen.`:L`Ga op de getallenlijn van ${q.a} naar ${q.n}. Hoe groot is die sprong?`}</p>`}
   const tens=q.k==='tien',lo=tens?0:Math.max(0,q.n-5),hi=tens?100:Math.min(100,q.n+5),st=tens?10:1,x=n=>25+(n-lo)/(hi-lo)*570;
   let o='';for(let n=lo;n<=hi;n+=st)o+=`<path d="M${x(n)} 50v16" stroke="var(--ink)" stroke-width="3"/>`+(n===q.n?'':`<text x="${x(n)}" y="90" text-anchor="middle" font-size="22" fill="var(--ink)">${!tens&&n===a[0]?'?':n}</text>`);
-  return`<svg viewBox="0 0 620 100" role="img" aria-label="Getallenlijn"><path d="M10 58h600" stroke="var(--ink)" stroke-width="3"/>${o}<circle cx="${x(q.n)}" cy="58" r="8" fill="var(--red)"/><text x="${x(q.n)}" y="36" text-anchor="middle" font-size="28" font-weight="700" fill="var(--ten)">${q.n}</text></svg>`;
+  return`<svg viewBox="0 0 620 100" role="img" aria-label="${L`Getallenlijn`}"><path d="M10 58h600" stroke="var(--ink)" stroke-width="3"/>${o}<circle cx="${x(q.n)}" cy="58" r="8" fill="var(--red)"/><text x="${x(q.n)}" y="36" text-anchor="middle" font-size="28" font-weight="700" fill="var(--ten)">${q.n}</text></svg>`;
 }
-const speak=t=>{try{const u=new SpeechSynthesisUtterance(t),v=speechSynthesis.getVoices().filter(v=>/^nl/i.test(v.lang));u.lang='nl-BE';u.rate=.85;const b=v.find(v=>/BE/i.test(v.lang))||v[0];if(b)u.voice=b;speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}};
+const speak=t=>{try{const u=new SpeechSynthesisUtterance(t),v=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(taal)),land=TAALCODE[taal].slice(3);u.lang=TAALCODE[taal];u.rate=.85;const b=v.find(v=>v.lang.slice(2).includes(land))||v[0];if(b)u.voice=b;speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}};
 function check(){
   if(!ready)return;
   if(s.done){next();if(s.q.k==='leg')speak(word(s.q.n));return}
-  if(s.v.some(x=>x===''))return tell('Vul eerst een getal in.');
+  if(s.v.some(x=>x===''))return tell(L`Vul eerst een getal in.`);
   const q=s.q,v=s.v.map(Number),a=answers(q),t=q.n/10|0,e=q.n%10,nm=name(q);
   telBeurt();
   if(v.every((x,i)=>x===a[i])){
     s.done=true;if(!s.tries)p.miss=p.miss.filter(x=>x!==nm);
     const had=full(cur()),i=earn();save();prize(i);vals();$('hint').innerHTML='';
-    const kn=p.kid.name;tell((kn&&rnd(3)===0?`Knap gedaan, ${kn}! `:'Juist! ')+(som(q.k)?`${nm} = ${a[0]}.`:q.k==='buur'?`${a[0]} woont net ${q.d<0?'vóór':'na'} ${q.n}.`:q.k==='tien'?`${q.n} woont tussen ${t*10} en ${t*10+10}.`:q.k==='maal'?`${q.a} × ${q.n} = ${a[0]}.`:q.k==='deel'?`${q.a*q.n} : ${q.n} = ${a[0]}, want ${a[0]} × ${q.n} = ${q.a*q.n}.`:q.k==='split'?`${q.n} = ${q.a} + ${a[0]}.`:`${q.n} is ${pl(t,'tiental','tientallen')} en ${pl(e,'eenheid','eenheden')}.`),1);
-    $('go').textContent='Volgende';if(!had&&full(cur()))setTimeout(win,1700);return}
+    const kn=p.kid.name;tell((kn&&rnd(3)===0?L`Knap gedaan, ${kn}!`:L`Juist!`)+' '+(som(q.k)?`${nm} = ${a[0]}.`:q.k==='buur'?L`${a[0]} woont net ${q.d<0?L`vóór`:L`na`} ${q.n}.`:q.k==='tien'?L`${q.n} woont tussen ${t*10} en ${t*10+10}.`:q.k==='maal'?`${q.a} × ${q.n} = ${a[0]}.`:q.k==='deel'?L`${q.a*q.n} : ${q.n} = ${a[0]}, want ${a[0]} × ${q.n} = ${q.a*q.n}.`:q.k==='split'?`${q.n} = ${q.a} + ${a[0]}.`:L`${q.n} is ${pl(t,L`tiental`,L`tientallen`)} en ${pl(e,L`eenheid`,L`eenheden`)}.`),1);
+    $('go').textContent=L`Volgende`;if(!had&&full(cur()))setTimeout(win,1700);return}
   s.tries++;if(s.tries===1){p.miss=[nm,...p.miss.filter(x=>x!==nm)].slice(0,20);save()}
   if(s.tries<3)tell(tip(q,v,a));
   if(s.tries===2)$('hint').innerHTML=help(q,a);
-  if(s.tries===3){s.done=true;s.v=a;s.again.push({q,due:s.count+2});vals();tell('Het juiste antwoord staat er nu. Kijk goed, want deze vraag komt straks terug.');$('go').textContent='Volgende'}
+  if(s.tries===3){s.done=true;s.v=a;s.again.push({q,due:s.count+2});vals();tell(L`Het juiste antwoord staat er nu. Kijk goed, want deze vraag komt straks terug.`);$('go').textContent=L`Volgende`}
 }
 function key(c){
   if(!s.q||s.done||s.q.k==='leg')return;const v=s.v[s.at];
@@ -270,8 +281,8 @@ function key(c){
 
 /* instellingen */
 let gate=[0,0];
-function show(v){view=v;$('game').hidden=v!=='game';$('gate').hidden=v!=='gate';$('set').hidden=v!=='set';$('gear').textContent=v==='game'?'Instellingen':'Naar het spel';
-  if(v==='gate'){gate=[12+rnd(8),6+rnd(4)];$('sum').textContent=`Hoeveel is ${gate[0]} × ${gate[1]}?`;$('gatein').value='';$('gatein').focus()}
+function show(v){view=v;$('game').hidden=v!=='game';$('gate').hidden=v!=='gate';$('set').hidden=v!=='set';$('gear').textContent=v==='game'?L`Instellingen`:L`Naar het spel`;
+  if(v==='gate'){gate=[12+rnd(8),6+rnd(4)];$('sum').textContent=L`Hoeveel is ${gate[0]} × ${gate[1]}?`;$('gatein').value='';$('gatein').focus()}
   if(v==='set'){drop='';ouder=[12+rnd(8),6+rnd(4)];gelezen=p.nieuwsouder===NIEUWS.id;settings();if(loopt()&&!gelezen)wat()}
   else $('wat').hidden=true;
   scrollTo(0,0)}
@@ -279,57 +290,59 @@ const opt=(o,v)=>o.map(([k,t])=>`<option value="${k}"${k==v?' selected':''}>${t}
 function settings(){const y=scrollY;if($('set').contains(document.activeElement))document.activeElement.blur();
   const c=(n,v,t,on)=>`<label><input type="checkbox" data-c="${n}" value="${v}"${on?' checked':''}>${t}</label>`,now=cur();
   $('set').innerHTML=`<p id="note" class="warn" role="status">${esc(note)}</p>
-  ${loopt()&&gelezen?'<div class="nieuw"><span><b>Nieuw:</b> verjaardagsknuffels en meldingen</span><button id="naarjarig">Bekijk</button></div>':''}
-  <h2>Wie speelt er?</h2><label class="f">Naam<input id="kidname" maxlength="24" autocomplete="off" value="${esc(p.kid.name)}"></label>
-  <div class="acts" style="align-items:center">${p.kid.asset?`<img alt="Foto van het kind" src="${blob(p.kid.asset)}" style="width:76px;height:76px;border-radius:50%;object-fit:cover">`:''}${assets?`<label class="file">${p.kid.asset?'Andere foto kiezen':'Foto van het kind kiezen'}<input type="file" id="kidphoto" accept="image/*"></label>`:''}${p.kid.asset?`<button data-act="kiddel">Foto verwijderen</button>`:''}</div>
-  <h2>Beloningen</h2><p>Elk juist antwoord toont een willekeurig stukje van de foto. Zijn de stukjes van vandaag op, dan gaat de foto morgen verder. Een dag overslaan kan: er gaat niets verloren.</p>
+  ${loopt()&&gelezen?`<div class="nieuw"><span>${L`<b>Nieuw:</b> verjaardagsknuffels en meldingen`}</span><button id="naarjarig">${L`Bekijk`}</button></div>`:''}
+  <label class="f">Taal / Langue / Language<select id="taal">${opt([['',L`Zoals op dit toestel (${TAALNAAM[welkeTaal('')]})`],...Object.entries(TAALNAAM)],p.taal)}</select></label>
+  <h2>${L`Wie speelt er?`}</h2><label class="f">${L`Naam`}<input id="kidname" maxlength="24" autocomplete="off" value="${esc(p.kid.name)}"></label>
+  <div class="acts" style="align-items:center">${p.kid.asset?`<img alt="${L`Foto van het kind`}" src="${blob(p.kid.asset)}" style="width:76px;height:76px;border-radius:50%;object-fit:cover">`:''}${assets?`<label class="file">${p.kid.asset?L`Andere foto kiezen`:L`Foto van het kind kiezen`}<input type="file" id="kidphoto" accept="image/*"></label>`:''}${p.kid.asset?`<button data-act="kiddel">${L`Foto verwijderen`}</button>`:''}</div>
+  <h2>${L`Beloningen`}</h2><p>${L`Elk juist antwoord toont een willekeurig stukje van de foto. Zijn de stukjes van vandaag op, dan gaat de foto morgen verder. Een dag overslaan kan: er gaat niets verloren.`}</p>
   ${p.rewards.map(r=>`<div class="card"><img alt="" src="${blob(r.asset)}"><div>
-    <label class="f" style="margin:0">Beloning<input data-r="${r.id}" data-f="name" maxlength="60" value="${esc(r.name)}" placeholder="Bijvoorbeeld: naar de speeltuin"></label>
-    <div class="two"><label class="f">Aantal dagen<input type="number" min="1" max="31" data-r="${r.id}" data-f="days" value="${r.days}"></label><label class="f">Stukjes per dag<input type="number" min="3" max="50" data-r="${r.id}" data-f="per" value="${r.per}"></label></div>
-    <div class="chips" style="margin-top:10px"><label><input type="checkbox" data-r="${r.id}" data-f="secret"${r.secret?' checked':''}>Naam geheim houden</label></div>
+    <label class="f" style="margin:0">${L`Beloning`}<input data-r="${r.id}" data-f="name" maxlength="60" value="${esc(r.name)}" placeholder="${L`Bijvoorbeeld: naar de speeltuin`}"></label>
+    <div class="two"><label class="f">${L`Aantal dagen`}<input type="number" min="1" max="31" data-r="${r.id}" data-f="days" value="${r.days}"></label><label class="f">${L`Stukjes per dag`}<input type="number" min="3" max="50" data-r="${r.id}" data-f="per" value="${r.per}"></label></div>
+    <div class="chips" style="margin-top:10px"><label><input type="checkbox" data-r="${r.id}" data-f="secret"${r.secret?' checked':''}>${L`Naam geheim houden`}</label></div>
     <p style="margin:10px 0 0" data-st="${r.id}">${status(r)}</p>
-    <div class="acts">${r===now?'<b style="align-self:center">Wordt nu gespeeld</b>':`<button data-act="use" data-id="${r.id}">Nu hiervoor spelen</button>`}<button data-act="reset" data-id="${r.id}">${drop==='reset'+r.id?'Zeker? Alles weer bedekken':'Opnieuw beginnen'}</button><button data-act="del" data-id="${r.id}">${drop==='del'+r.id?'Zeker? Foto verwijderen':'Verwijderen'}</button></div></div></div>`).join('')}
-  ${assets?`<label class="file main">Foto toevoegen<input type="file" id="photo" accept="image/*"></label>`:`<p class="warn">Dit toestel laat geen opslag toe, dus foto’s toevoegen lukt hier niet. Gebruik je een privévenster? Open het spel dan in een gewoon venster.</p>`}
-  <h2>Oefeningen</h2><div class="chips">${Object.entries(M).map(([k,t])=>c('modes',k,t,p.set.modes.includes(k))).join('')}</div>
-  <h2>Optellen en aftrekken</h2><div class="two"><label class="f">Tot en met welk getal?<input id="summax" type="number" min="5" max="100" value="${p.set.sum}"></label><label class="f">Over het tiental?<select id="brug">${opt([['alle','Door elkaar'],['zonder','Zonder brug (12 + 5)'],['met','Met brug (8 + 5)']],p.set.brug)}</select></label></div><p id="sumnote" class="warn" role="status"></p>
-  <h2>Tafels</h2><div class="chips">${times(10,i=>c('tables',i+1,'van '+(i+1),p.set.tables.includes(i+1)))}</div>
-  <label class="f">Hoe ver gaat elke tafel?<select id="upto">${opt([[5,'Tot 5 ×'],[10,'Tot 10 ×']],p.set.upto)}</select></label>
-  <h2>Getallen</h2><p>Typ getallen of reeksen, met een komma ertussen. Bijvoorbeeld: 5-10, 12, 20.</p>
-  <label class="f">Welke getallen splitsen? (2 tot 100)<input id="splitnums" value="${esc(p.set.split)}"></label>
-  <label class="f">Welke getallen bij tientallen, eenheden en buren? (1 tot 99)<input id="tennums" value="${esc(p.set.nums)}"></label>
+    <div class="acts">${r===now?`<b style="align-self:center">${L`Wordt nu gespeeld`}</b>`:`<button data-act="use" data-id="${r.id}">${L`Nu hiervoor spelen`}</button>`}<button data-act="reset" data-id="${r.id}">${drop==='reset'+r.id?L`Zeker? Alles weer bedekken`:L`Opnieuw beginnen`}</button><button data-act="del" data-id="${r.id}">${drop==='del'+r.id?L`Zeker? Foto verwijderen`:L`Verwijderen`}</button></div></div></div>`).join('')}
+  ${assets?`<label class="file main">${L`Foto toevoegen`}<input type="file" id="photo" accept="image/*"></label>`:`<p class="warn">${L`Dit toestel laat geen opslag toe, dus foto’s toevoegen lukt hier niet. Gebruik je een privévenster? Open het spel dan in een gewoon venster.`}</p>`}
+  <h2>${L`Oefeningen`}</h2><div class="chips">${Object.entries(M).map(([k,t])=>c('modes',k,L(t),p.set.modes.includes(k))).join('')}</div>
+  <h2>${L`Optellen en aftrekken`}</h2><div class="two"><label class="f">${L`Tot en met welk getal?`}<input id="summax" type="number" min="5" max="100" value="${p.set.sum}"></label><label class="f">${L`Over het tiental?`}<select id="brug">${opt([['alle',L`Door elkaar`],['zonder',L`Zonder brug (12 + 5)`],['met',L`Met brug (8 + 5)`]],p.set.brug)}</select></label></div><p id="sumnote" class="warn" role="status"></p>
+  <h2>${L`Tafels`}</h2><div class="chips">${times(10,i=>c('tables',i+1,L`van ${i+1}`,p.set.tables.includes(i+1)))}</div>
+  <label class="f">${L`Hoe ver gaat elke tafel?`}<select id="upto">${opt([[5,L`Tot 5 ×`],[10,L`Tot 10 ×`]],p.set.upto)}</select></label>
+  <h2>${L`Getallen`}</h2><p>${L`Typ getallen of reeksen, met een komma ertussen. Bijvoorbeeld: 5-10, 12, 20.`}</p>
+  <label class="f">${L`Welke getallen splitsen? (2 tot 100)`}<input id="splitnums" value="${esc(p.set.split)}"></label>
+  <label class="f">${L`Welke getallen bij tientallen, eenheden en buren? (1 tot 99)`}<input id="tennums" value="${esc(p.set.nums)}"></label>
   <p id="numnote" class="warn" role="status" style="margin-top:8px"></p>
   ${verjaardag()}
-  <h2>Nog te oefenen</h2><p>${p.miss.length?p.miss.map(esc).join(', '):'Hier komen de vragen waar het de eerste keer misging.'}</p>
-  <h2>Reservekopie</h2><p>${p.jarig.deelt?'Behalve de gedeelde verjaardag staat alles alleen op dit toestel.':'Alles staat alleen op dit toestel.'} Bewaar af en toe een kopie, bijvoorbeeld in iCloud Drive. Met die kopie kun je ook verder spelen op een ander toestel.</p>
-  <div class="acts"><button data-act="export">Reservekopie bewaren</button><label class="file">Reservekopie terugzetten<input type="file" id="import" accept=".json,application/json"></label></div><p style="margin-top:8px">Terugzetten vervangt alles wat nu op dit toestel staat.</p><p id="bknote" class="warn" role="status"></p>
-  <p style="margin-top:18px"><a href="uitleg.html" style="color:var(--one)">Uitleg voor ouders</a></p>
-  <div class="acts"><button class="main" data-act="play">Naar het spel</button></div>`;scrollTo(0,y);
+  <h2>${L`Nog te oefenen`}</h2><p>${p.miss.length?p.miss.map(x=>esc(toonnaam(x))).join(', '):L`Hier komen de vragen waar het de eerste keer misging.`}</p>
+  <h2>${L`Reservekopie`}</h2><p>${p.jarig.deelt?L`Behalve de gedeelde verjaardag staat alles alleen op dit toestel.`:L`Alles staat alleen op dit toestel.`} ${L`Bewaar af en toe een kopie, bijvoorbeeld in iCloud Drive. Met die kopie kun je ook verder spelen op een ander toestel.`}</p>
+  <div class="acts"><button data-act="export">${L`Reservekopie bewaren`}</button><label class="file">${L`Reservekopie terugzetten`}<input type="file" id="import" accept=".json,application/json"></label></div><p style="margin-top:8px">${L`Terugzetten vervangt alles wat nu op dit toestel staat.`}</p><p id="bknote" class="warn" role="status"></p>
+  <p style="margin-top:18px"><a href="uitleg${taal==='nl'?'':'-'+taal}.html" style="color:var(--one)">${L`Uitleg voor ouders`}</a></p>
+  <div class="acts"><button class="main" data-act="play">${L`Naar het spel`}</button></div>`;scrollTo(0,y);
 }
-const status=r=>full(r)?'De beloning is verdiend.':`${r.got.length} van ${total(r)} stukjes verdiend.`;
+const status=r=>full(r)?L`De beloning is verdiend.`:L`${r.got.length} van ${total(r)} stukjes verdiend.`;
 function resize(r,f,v){const old=total(r),g=r.got.length;r[f]=v;const n=total(r);if(n===old)return;const k=g>=old?n:Math.min(n-1,Math.round(g/old*n)),a=Array.from({length:n},(_,i)=>i);for(let i=n-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}r.got=a.slice(0,k)}
 async function shrink(f,max,square){const url=URL.createObjectURL(f);try{const im=new Image;im.src=url;await im.decode();
   let w=im.naturalWidth,h=im.naturalHeight,sx=0,sy=0;if(square){const m=Math.min(w,h);sx=(w-m)/2;sy=(h-m)/3;w=h=m}
   const k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(im,sx,sy,w,h,0,0,c.width,c.height);
   return{blob:await new Promise(r=>c.toBlob(r,'image/jpeg',.85)),ratio:c.width/c.height}}finally{URL.revokeObjectURL(url)}}
 async function addPhoto(f,kid){
-  $('note').textContent='De foto wordt toegevoegd…';
+  $('note').textContent=L`De foto wordt toegevoegd…`;
   try{const b=await shrink(f,kid?400:1400,kid),up=await assets.upload(b.blob);
     if(kid){const old=p.kid.asset;p.kid.asset=up.id;if(old)assets.delete(old).catch(()=>{})}
     else{const r={id:'r'+Date.now(),asset:up.id,name:'',days:7,per:15,secret:true,ratio:Math.max(.7,Math.min(1.9,b.ratio)),got:[]};if(!p.rewards.length||full(cur()))p.active=r.id;p.rewards.push(r)}
     note='';save();settings()}
-  catch(e){$('note').textContent='Deze foto kon niet worden toegevoegd. Probeer een andere foto of probeer het later opnieuw.';scrollTo(0,0);['photo','kidphoto'].forEach(i=>{if($(i))$(i).value=''})}
+  catch(e){$('note').textContent=L`Deze foto kon niet worden toegevoegd. Probeer een andere foto of probeer het later opnieuw.`;scrollTo(0,0);['photo','kidphoto'].forEach(i=>{if($(i))$(i).value=''})}
 }
 document.addEventListener('change',e=>{const x=e.target,d=x.dataset;
   if(x.id==='import'){if(x.files[0])restore(x.files[0]);return}
   if(x.id==='kidphoto'){if(x.files[0])addPhoto(x.files[0],true);return}
+  if(x.id==='taal'){p.taal=x.value;s.again=[];s.q=null;save();kiesTaal();show('set');return}
   if(x.id==='kidname'){p.kid.name=x.value.trim();save();return}
   if(x.id==='photo'){if(x.files[0])addPhoto(x.files[0]);return}
   if(x.closest('#jarig'))return;
   if(d.c){const all=[...document.querySelectorAll(`[data-c=${d.c}]:checked`)].map(i=>d.c==='tables'?+i.value:i.value);if(!all.length){x.checked=true;return}p.set[d.c]=all}
   else if(x.id==='summax'||x.id==='brug'){if(x.id==='brug')p.set.brug=x.value;else{p.set.sum=Math.max(5,Math.min(100,Math.round(+x.value)||20));x.value=p.set.sum}
-    $('sumnote').textContent=p.set.brug==='met'&&p.set.sum<11?'Sommen met brug kunnen pas vanaf 11. Nu komen alle sommen door elkaar.':''}
+    $('sumnote').textContent=p.set.brug==='met'&&p.set.sum<11?L`Sommen met brug kunnen pas vanaf 11. Nu komen alle sommen door elkaar.`:''}
   else if(x.id==='upto')p.set.upto=+x.value;
-  else if(x.id==='splitnums'||x.id==='tennums'){const sp=x.id==='splitnums';if(!nums(x.value,sp?2:1,sp?100:99).length){$('numnote').textContent='Vul minstens één geldig getal in, zoals 5-10 of 12. De vorige keuze blijft bewaard.';return}$('numnote').textContent='';p.set[sp?'split':'nums']=x.value}
+  else if(x.id==='splitnums'||x.id==='tennums'){const sp=x.id==='splitnums';if(!nums(x.value,sp?2:1,sp?100:99).length){$('numnote').textContent=L`Vul minstens één geldig getal in, zoals 5-10 of 12. De vorige keuze blijft bewaard.`;return}$('numnote').textContent='';p.set[sp?'split':'nums']=x.value}
   else if(d.r){const r=p.rewards.find(r=>r.id===d.r);if(!r)return;if(d.f==='name')r.name=x.value.trim();else if(d.f==='secret')r.secret=x.checked;else{const v=Math.max(+x.min,Math.min(+x.max,Math.round(+x.value)||r[d.f]));x.value=v;resize(r,d.f,v);document.querySelector(`[data-st="${r.id}"]`).textContent=status(r)}}
   else return;
   s.again=[];s.q=null;save();
@@ -360,11 +373,10 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
     if(d.act==='del'){p.rewards=p.rewards.filter(x=>x!==r);if(p.active===r.id)p.active='';assets?.delete(r.asset).catch(()=>{})}
     save();settings()}
 });
-const back=()=>{show('game');s.q?prize():next();haal()},unlock=()=>{if(+$('gatein').value===gate[0]*gate[1])show('set');else{$('sum').textContent=`Nog niet juist. Hoeveel is ${gate[0]} × ${gate[1]}?`;$('gatein').focus()}};
+const back=()=>{show('game');s.q?prize():next();haal()},unlock=()=>{if(+$('gatein').value===gate[0]*gate[1])show('set');else{$('sum').textContent=L`Nog niet juist. Hoeveel is ${gate[0]} × ${gate[1]}?`;$('gatein').focus()}};
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(view==='gate'&&e.key==='Enter'&&e.target.id==='gatein')return unlock();if(view!=='game'||!$('feest').hidden||!$('nieuws').hidden)return;
   if(/^\d$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('del');else if(e.key==='Enter'&&!e.target.closest('button')){e.preventDefault();check()}});
-$('pad').innerHTML=[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-k="${n}">${n}</button>`).join('')+'<button class="del" data-k="del">Wissen</button>';
 let wide=innerWidth;addEventListener('resize',()=>{if(innerWidth===wide)return;wide=innerWidth;if(view==='game'&&ready)prize()});
 
 /* kerstgroet: de Kerstman vliegt voorbij bij het openen op 25 december (datum van het toestel) */
@@ -386,7 +398,7 @@ let greeted=false;
 function xmas(){
   const d=new Date;if(greeted||!ready||view!=='game'||document.hidden||d.getMonth()!==11||d.getDate()!==25)return;greeted=true;
   const e=$('xmas'),nm=p.kid.name;e.hidden=false;
-  e.innerHTML=`<div class="straat" aria-hidden="true">${STREET}</div>${times(36,i=>{const z=4+i%4*2;return`<i class="vlok" style="left:${i*37%100}%;width:${z}px;height:${z}px;animation-duration:${5+i%5}s;animation-delay:-${i*1.7%9}s"></i>`})}<p class="wens big">Vrolijk kerstfeest${nm?', '+esc(nm):''}!</p><div class="slee">${SLEE}</div>`;
+  e.innerHTML=`<div class="straat" aria-hidden="true">${STREET}</div>${times(36,i=>{const z=4+i%4*2;return`<i class="vlok" style="left:${i*37%100}%;width:${z}px;height:${z}px;animation-duration:${5+i%5}s;animation-delay:-${i*1.7%9}s"></i>`})}<p class="wens big">${nm?L`Vrolijk kerstfeest, ${esc(nm)}!`:L`Vrolijk kerstfeest!`}</p><div class="slee">${SLEE}</div>`;
   /* browsers laten pas geluid toe na een tik: de eerste tik start het geluid en de vlucht opnieuw, de volgende sluit */
   let t,stil=null,luid=false,weg=false;
   /* vaste stem, op elk toestel dezelfde. Via een blob, want Safari speelt geluid uit de bewaarde kopie anders niet af. */
@@ -398,16 +410,16 @@ function xmas(){
   const geluid=()=>{luid=true;url?zeg():klaar.then(zeg);try{stil=bellen(8)}catch{}e.querySelector('button')?.remove();const v=e.querySelector('.slee');v.replaceWith(v.cloneNode(true));klok()};
   const tik=()=>luid?stop():geluid(),uit=()=>{if(document.hidden)stop()};
   const toets=k=>{if(k.ctrlKey||k.metaKey||k.altKey||k.key.length>1&&!/^(Enter|Escape|Backspace)$/.test(k.key))return;k.preventDefault();k.stopPropagation();if(!k.repeat)k.key==='Escape'?stop():tik()};
-  e.insertAdjacentHTML('beforeend','<button class="main">Tik voor geluid</button>');
+  e.insertAdjacentHTML('beforeend',`<button class="main">${L`Tik voor geluid`}</button>`);
   e.onclick=ev=>{ev.stopPropagation();tik()};addEventListener('keydown',toets,true);document.addEventListener('visibilitychange',uit);
   klok();
 }
 document.addEventListener('visibilitychange',xmas); // ook als de app al van gisteren openstond
 
 /* nieuwtje: een vosje fluistert één keer per toestel dat er iets nieuws is, tussen 'van' en 'tot' (datum van het toestel).
-   't' zijn de seconden waarop elke zin begint in fluister.mp3: pas ze samen aan. Voor een volgend nieuwtje: nieuwe id, datums en tekst in settings(). */
+   't' zijn de seconden waarop elke zin begint in fluister.mp3: pas ze samen aan. Voor een volgend nieuwtje: nieuwe id, datums en tekst in settings() en wat(), met vertalingen in taal.js. */
 const NIEUWS={id:'2026-12-verjaardag',van:'2026-12-26',tot:'2027-01-31',stem:'fluister.mp3',t:[0,2.2,4.98,7.82,11.22],duur:15.7,
-  zin:['Psst…','Hé, jij daar! Kom eens kijken!','Er is iets nieuws in de Getallenstraat…','Iets heel spannends! Wat zou het zijn?','Vraag mama of papa om in de instellingen te kijken.']};
+  zin:[N`Psst…`,N`Hé, jij daar! Kom eens kijken!`,N`Er is iets nieuws in de Getallenstraat…`,N`Iets heel spannends! Wat zou het zijn?`,N`Vraag mama of papa om in de instellingen te kijken.`]};
 const loopt=()=>{const d=new Date,x=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');return!!DIENST&&x>=NIEUWS.van&&x<=NIEUWS.tot};
 const oog=(x,y,r,k,w)=>`<g style="animation-delay:-${w}s">${[-1,1].map(i=>`<ellipse cx="${x+i*r*1.25}" cy="${y}" rx="${r}" ry="${r*1.15}" fill="${k}"/><circle cx="${x+i*r*1.25+r*.2}" cy="${y+r*.1}" r="${r*.5}" fill="#101c26"/>`).join('')}</g>`;
 const VOSJE=`<g class="vos"><g><circle class="gloed" cx="42" cy="262" r="92" fill="url(#lamp)"/>
@@ -434,42 +446,42 @@ function nieuws(){
   <svg class="toneel" viewBox="0 0 400 400" aria-hidden="true"><defs><radialGradient id="lamp"><stop stop-color="#ffd765" stop-opacity=".75"/><stop offset="1" stop-color="#ffd765" stop-opacity="0"/></radialGradient><radialGradient id="goud"><stop stop-color="#fff6c9"/><stop offset=".5" stop-color="#ffd765" stop-opacity=".7"/><stop offset="1" stop-color="#ffd765" stop-opacity="0"/></radialGradient><linearGradient id="straal" x2="0" y1="1" y2="0"><stop stop-color="#ffe89a" stop-opacity=".75"/><stop offset="1" stop-color="#ffe89a" stop-opacity="0"/></linearGradient></defs>
   ${KIST}<text class="vraag" x="222" y="190">?</text><text class="vraag" x="330" y="170">?</text><text class="vraag" x="276" y="130">?</text>${VOSJE}</svg><div class="knop"></div>`;
   const zin=e.querySelector('.zeg'),knop=e.querySelector('.knop');
-  /* vaste stem via een blob, zoals bij de kerstgroet. Zonder geluid loopt het verhaal gewoon door. */
-  const stem=new Audio,klaar=fetch(NIEUWS.stem).then(r=>r.blob()).then(b=>{if(!weg)stem.src=url=URL.createObjectURL(b)}).catch(()=>{});
+  /* vaste stem via een blob, zoals bij de kerstgroet. Zonder geluid loopt het verhaal gewoon door, ook in andere talen: de opname is Nederlands. */
+  const stem=new Audio,klaar=(taal==='nl'?fetch(NIEUWS.stem):Promise.reject()).then(r=>r.blob()).then(b=>{if(!weg)stem.src=url=URL.createObjectURL(b)}).catch(()=>{});
   const knoppen=(...k)=>{knop.replaceChildren(...k.map(([t,f],i)=>{const b=document.createElement('button');b.textContent=t;b.className=i?'':'main';b.onclick=f;return b}));knop.firstChild?.focus({preventScroll:true})};
-  const stap=i=>{e.classList.add('f'+i);zin.innerHTML=`<span>${NIEUWS.zin[i]}</span>`};
+  const stap=i=>{e.classList.add('f'+i);zin.innerHTML=`<span>${L(NIEUWS.zin[i])}</span>`};
   const stil=()=>{klok.forEach(clearTimeout);klok=[];stem.pause()};
-  const einde=()=>{for(let i=1;i<5;i++)e.classList.add('f'+i);if(zin.textContent!==NIEUWS.zin[4])stap(4);knoppen(['Ik ga het vragen!',sluit],['Nog eens',speel])};
-  const speel=async()=>{stil();e.className='';zin.innerHTML=`<span>${NIEUWS.zin[0]}</span>`;knoppen();
+  const einde=()=>{for(let i=1;i<5;i++)e.classList.add('f'+i);if(zin.textContent!==L(NIEUWS.zin[4]))stap(4);knoppen([L`Ik ga het vragen!`,sluit],[L`Nog eens`,speel])};
+  const speel=async()=>{stil();e.className='';zin.innerHTML=`<span>${L(NIEUWS.zin[0])}</span>`;knoppen();
     if(url){stem.currentTime=0;stem.play().catch(()=>{})}else klaar.then(()=>{if(!weg&&klok.length&&!e.classList.contains('f1'))stem.play().catch(()=>{})});
     klok=[1,2,3,4].map(i=>setTimeout(()=>stap(i),NIEUWS.t[i]*1000));klok.push(setTimeout(einde,NIEUWS.duur*1000))};
   const uit=()=>{if(document.hidden&&klok.length){stil();einde()}};
   const sluit=()=>{if(weg)return;weg=true;stil();document.removeEventListener('visibilitychange',uit);if(url)URL.revokeObjectURL(url);p.nieuws=NIEUWS.id;save();$('gear').classList.add('kijk');
     e.classList.add('weg');setTimeout(()=>{e.hidden=true;e.innerHTML='';toon()},500)};
   document.addEventListener('visibilitychange',uit);
-  zin.innerHTML=`<span>${NIEUWS.zin[0]}</span>`;knoppen(['Sluip dichterbij',speel]);
+  zin.innerHTML=`<span>${L(NIEUWS.zin[0])}</span>`;knoppen([L`Sluip dichterbij`,speel]);
 }
 document.addEventListener('visibilitychange',nieuws);
 /* popup voor de ouder: één keer, bij de eerste keer instellingen openen. Bij latere bezoeken staat er enkel nog het gele vak. */
 let gelezen=false;
 function wat(){
-  $('wat').innerHTML=`<div><div class="groep">${Object.keys(DIER).map(dier).join('')}</div><h2 id="watkop">Nieuw voor jullie</h2>
-  <p><b>Verjaardagsknuffels</b>Deel de verjaardag van je kind, dan kunnen andere kinderen die dag een virtuele knuffel sturen. Je kiest zelf of je dat wilt.</p>
-  <p><b>Meldingen</b>Krijg een berichtje op dit toestel als er iemand jarig is, of als je kind een knuffel krijgt.</p>
-  <button class="main" id="watok">Toon waar het staat</button><button id="watlater">Later</button></div>`;
+  $('wat').innerHTML=`<div><div class="groep">${Object.keys(DIER).map(dier).join('')}</div><h2 id="watkop">${L`Nieuw voor jullie`}</h2>
+  <p><b>${L`Verjaardagsknuffels`}</b>${L`Deel de verjaardag van je kind, dan kunnen andere kinderen die dag een virtuele knuffel sturen. Je kiest zelf of je dat wilt.`}</p>
+  <p><b>${L`Meldingen`}</b>${L`Krijg een berichtje op dit toestel als er iemand jarig is, of als je kind een knuffel krijgt.`}</p>
+  <button class="main" id="watok">${L`Toon waar het staat`}</button><button id="watlater">${L`Later`}</button></div>`;
   $('wat').hidden=false;$('watok').focus({preventScroll:true});
 }
 const watdicht=()=>{$('wat').hidden=true;p.nieuwsouder=NIEUWS.id;save()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('wat').hidden)watdicht()});
 
 /* verjaardagen: via de online dienst (map dienst/). Zonder adres in dienst.js of zonder internet speelt het spel gewoon verder. */
-const DIENST=self.DIENST||'',MAAND=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+const DIENST=self.DIENST||'',MAAND=[N`januari`,N`februari`,N`maart`,N`april`,N`mei`,N`juni`,N`juli`,N`augustus`,N`september`,N`oktober`,N`november`,N`december`];
 let ouder=[12,6],brief=null,laatst=0,jnote='';
 async function api(pad,b={}){const c=new AbortController,t=setTimeout(()=>c.abort(),9000);
   try{const r=await fetch(DIENST+pad,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),signal:c.signal}),o=await r.json();if(!r.ok)throw Error(o.fout);return o}finally{clearTimeout(t)}}
 const sleutel=()=>{if(!p.jarig.sleutel){p.jarig.sleutel=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');save()}return p.jarig.sleutel};
-const lijst=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' en '+a.at(-1);
-const DIER={beer:['#a9703f','#e8c49a','een beer'],vos:['#e2702a','#fff','een vos'],konijn:['#b9a7c9','#fbeef2','een konijn']};
+const lijst=a=>a.length<2?a.join(''):L`${a.slice(0,-1).join(', ')} en ${a.at(-1)}`;
+const DIER={beer:['#a9703f','#e8c49a',N`een beer`],vos:['#e2702a','#fff',N`een vos`],konijn:['#b9a7c9','#fbeef2',N`een konijn`]};
 const dier=k=>{const[c,l]=DIER[k]||DIER.beer,oor=k==='konijn'?`<path d="M42 44Q26 0 40 2T56 38ZM78 44Q94 0 80 2T64 38Z" fill="${c}"/><path d="M45 34Q36 10 41 10T51 34ZM75 34Q84 10 79 10T69 34Z" fill="#f3b6c4"/>`:k==='vos'?`<path d="M32 46L28 14 56 30ZM88 46L92 14 64 30Z" fill="${c}"/><path d="M36 36l-2-13 12 7ZM84 36l2-13-12 7Z" fill="#3a241c"/>`:`<circle cx="35" cy="28" r="12" fill="${c}"/><circle cx="85" cy="28" r="12" fill="${c}"/><circle cx="35" cy="28" r="6" fill="${l}"/><circle cx="85" cy="28" r="6" fill="${l}"/>`;
   return`<svg viewBox="0 0 120 130" aria-hidden="true"><path d="M36 84Q12 78 8 56M84 84q24-6 28-28" fill="none" stroke="${c}" stroke-width="15" stroke-linecap="round"/><ellipse cx="46" cy="120" rx="13" ry="9" fill="${c}"/><ellipse cx="74" cy="120" rx="13" ry="9" fill="${c}"/><ellipse cx="60" cy="96" rx="29" ry="28" fill="${c}"/>${oor}<ellipse cx="60" cy="48" rx="33" ry="28" fill="${c}"/>${k==='vos'?`<path d="M28 52q16 0 32 12 16-12 32-12-4 24-32 24T28 52Z" fill="${l}"/>`:`<ellipse cx="60" cy="58" rx="15" ry="11" fill="${l}"/>`}<circle cx="47" cy="44" r="4" fill="#23140c"/><circle cx="73" cy="44" r="4" fill="#23140c"/><ellipse cx="60" cy="54" rx="5" ry="3.6" fill="#23140c"/><path d="M53 61q7 6 14 0" fill="none" stroke="#23140c" stroke-width="2.6" stroke-linecap="round"/><path d="M60 112Q38 98 46 88q8-7 14 2 6-9 14-2 8 10-14 24Z" fill="#c8372d"/></svg>`};
 /* anonieme dagtellers: het toestel meldt één keer dat het nieuw is en één keer per speelbeurt dat er gespeeld wordt, zonder naam of nummer */
@@ -491,71 +503,72 @@ function toon(){
   if(!brief||Date.now()-laatst>36e5||view!=='game'||document.hidden||!['xmas','win','feest','nieuws'].every(i=>$(i).hidden))return;
   const j=p.jarig,nieuw=brief.knuffels.filter(k=>k.nr>j.gezien),e=$('feest');
   if(nieuw.length){
-    const wie=[...new Set(nieuw.map(k=>k.naam).filter(Boolean))].slice(0,8),rest=nieuw.length-wie.length;
+    const wie=[...new Set(nieuw.map(k=>k.naam).filter(Boolean))].slice(0,8),rest=nieuw.length-wie.length,aantal=pl(nieuw.length,L`verjaardagsknuffel`,L`verjaardagsknuffels`);
     j.gezien=Math.max(...nieuw.map(k=>k.nr));save();
-    e.innerHTML=`<h2>Gelukkige verjaardag${j.naam?', '+esc(j.naam):''}!</h2><div class="groep">${nieuw.slice(0,6).map(k=>dier(k.soort)).join('')}</div><p>Je kreeg <b>${pl(nieuw.length,'verjaardagsknuffel','verjaardagsknuffels')}</b>${wie.length?` van ${esc(lijst(rest>0?[...wie,pl(rest,'ander kind','andere kinderen')]:wie))}`:' uit de Getallenstraat'}.</p><button class="main" id="feestok">Dank je wel!</button>`;
+    e.innerHTML=`<h2>${j.naam?L`Gelukkige verjaardag, ${esc(j.naam)}!`:L`Gelukkige verjaardag!`}</h2><div class="groep">${nieuw.slice(0,6).map(k=>dier(k.soort)).join('')}</div><p>${wie.length?L`Je kreeg <b>${aantal}</b> van ${esc(lijst(rest>0?[...wie,pl(rest,L`ander kind`,L`andere kinderen`)]:wie))}.`:L`Je kreeg <b>${aantal}</b> uit de Getallenstraat.`}</p><button class="main" id="feestok">${L`Dank je wel!`}</button>`;
   }else if(brief.jarigen.length&&j.gevraagd!==brief.dag){
     j.gevraagd=brief.dag;save(); // één keer vragen, wat het antwoord ook is
     const n=brief.jarigen.map(x=>x.naam);
-    e.innerHTML=`<h2>Vandaag ${n.length>1?'zijn':'is'} ${esc(lijst(n))} jarig!</h2><p id="feestzeg" role="status">Stuur je een verjaardagsknuffel? Kies er een.</p><div class="kies">${Object.keys(DIER).map(k=>`<button data-soort="${k}" aria-label="Knuffel van ${DIER[k][2]}">${dier(k)}</button>`).join('')}</div><button id="feestok">Nee, nu niet</button>`;
+    e.innerHTML=`<h2>${n.length>1?L`Vandaag zijn ${esc(lijst(n))} jarig!`:L`Vandaag is ${esc(n[0])} jarig!`}</h2><p id="feestzeg" role="status">${L`Stuur je een verjaardagsknuffel? Kies er een.`}</p><div class="kies">${Object.keys(DIER).map(k=>`<button data-soort="${k}" aria-label="${L`Knuffel van ${L(DIER[k][2])}`}">${dier(k)}</button>`).join('')}</div><button id="feestok">${L`Nee, nu niet`}</button>`;
   }else return;
   e.hidden=false;e.querySelector('button').focus({preventScroll:true});
 }
 async function knuffel(soort){
-  const e=$('feest'),bs=[...e.querySelectorAll('.kies button')];bs.forEach(b=>b.disabled=true);$('feestzeg').textContent='Je knuffel vertrekt…';
+  const e=$('feest'),bs=[...e.querySelectorAll('.kies button')];bs.forEach(b=>b.disabled=true);$('feestzeg').textContent=L`Je knuffel vertrekt…`;
   try{await api('/knuffel',{sleutel:sleutel(),naar:brief.jarigen.map(x=>x.id),soort});
-    e.innerHTML=`<h2>Je knuffel is onderweg!</h2><div class="groep">${dier(soort)}</div><p>${esc(lijst(brief.jarigen.map(x=>x.naam)))} ${brief.jarigen.length>1?'zullen':'zal'} blij zijn.</p><button class="main" id="feestok">Verder spelen</button>`;$('feestok').focus({preventScroll:true})}
-  catch{bs.forEach(b=>b.disabled=false);$('feestzeg').textContent='Dat lukte niet. Is er internet? Probeer het nog eens.'}
+    e.innerHTML=`<h2>${L`Je knuffel is onderweg!`}</h2><div class="groep">${dier(soort)}</div><p>${brief.jarigen.length>1?L`${esc(lijst(brief.jarigen.map(x=>x.naam)))} zullen blij zijn.`:L`${esc(brief.jarigen[0].naam)} zal blij zijn.`}</p><button class="main" id="feestok">${L`Verder spelen`}</button>`;$('feestok').focus({preventScroll:true})}
+  catch{bs.forEach(b=>b.disabled=false);$('feestzeg').textContent=L`Dat lukte niet. Is er internet? Probeer het nog eens.`}
 }
 /* instellingen: verjaardag delen en meldingen */
 const kanMeld=()=>'Notification'in self&&'PushManager'in self&&'serviceWorker'in navigator;
 function verjaardag(){
   if(!DIENST)return'';const j=p.jarig,[m,d]=j.dag.split('-').map(Number);
-  return`<div id="jarig"><h2>Verjaardag</h2>${j.deelt?`<p><b>${esc(j.naam)}</b> is jarig op <b>${d} ${MAAND[m-1]}</b>. Op die dag mogen andere kinderen een knuffel sturen.</p><p>Iets veranderen? Stop het delen en vul het opnieuw in.</p><div class="acts"><button data-jarig="stop">Verjaardag niet meer delen</button></div>`
-  :`<p>Wil je kind op zijn of haar verjaardag virtuele knuffels krijgen van andere kinderen die dit spel spelen?</p><label class="f">Voornaam of bijnaam<input id="jnaam" maxlength="20" autocomplete="off" value="${esc(j.naam||p.kid.name.slice(0,20))}"></label>
-  <div class="two"><label class="f">Dag<select id="jdag">${opt([['','Kies'],...Array.from({length:31},(_,i)=>[i+1,i+1])],d||'')}</select></label><label class="f">Maand<select id="jmaand">${opt([['','Kies'],...MAAND.map((x,i)=>[i+1,x])],m||'')}</select></label></div>
-  <p style="margin-top:12px">Dit gaat naar een online dienst: de voornaam, de dag en de maand. Geen geboortejaar, familienaam of foto.</p><p><b>Iedereen die het spel opent, ook mensen die je niet kent, ziet de naam op de verjaardag zelf.</b> Stuurt je kind een knuffel, dan ziet de jarige ook van wie. Je kunt altijd stoppen, dan worden de gegevens meteen gewist.</p>
-  <div class="chips"><label><input type="checkbox" id="jok">Ik ben de ouder of voogd en ga hiermee akkoord</label></div><label class="f">Voor de volwassene: hoeveel is ${ouder[0]} × ${ouder[1]}?<input id="jsom" inputmode="numeric" autocomplete="off"></label>
-  <div class="acts"><button data-jarig="deel">Verjaardag delen</button></div>`}
-  <h2>Meldingen</h2><p>Een berichtje op dit toestel als er iemand jarig is, en als je kind een knuffel krijgt. Hoogstens een paar per dag.</p>${kanMeld()?`<div class="acts"><button data-jarig="${j.meld?'uit':'aan'}">${j.meld?'Meldingen uitzetten':'Meldingen aanzetten'}</button>${j.meld?'<button data-jarig="proef">Proefmelding sturen</button>':''}</div>`:'<p class="warn">Hier kan dat niet. Op een iPhone of iPad lukt het alleen als het spel op het beginscherm staat en je het via dat icoon opent.</p>'}
+  return`<div id="jarig"><h2>${L`Verjaardag`}</h2>${j.deelt?`<p>${L`<b>${esc(j.naam)}</b> is jarig op <b>${taal==='fr'&&d===1?'1er':d} ${L(MAAND[m-1])}</b>. Op die dag mogen andere kinderen een knuffel sturen.`}</p><p>${L`Iets veranderen? Stop het delen en vul het opnieuw in.`}</p><div class="acts"><button data-jarig="stop">${L`Verjaardag niet meer delen`}</button></div>`
+  :`<p>${L`Wil je kind op zijn of haar verjaardag virtuele knuffels krijgen van andere kinderen die dit spel spelen?`}</p><label class="f">${L`Voornaam of bijnaam`}<input id="jnaam" maxlength="20" autocomplete="off" value="${esc(j.naam||p.kid.name.slice(0,20))}"></label>
+  <div class="two"><label class="f">${L`Dag`}<select id="jdag">${opt([['',L`Kies`],...Array.from({length:31},(_,i)=>[i+1,i+1])],d||'')}</select></label><label class="f">${L`Maand`}<select id="jmaand">${opt([['',L`Kies`],...MAAND.map((x,i)=>[i+1,L(x)])],m||'')}</select></label></div>
+  <p style="margin-top:12px">${L`Dit gaat naar een online dienst: de voornaam, de dag en de maand. Geen geboortejaar, familienaam of foto.`}</p><p><b>${L`Iedereen die het spel opent, ook mensen die je niet kent, ziet de naam op de verjaardag zelf.`}</b> ${L`Stuurt je kind een knuffel, dan ziet de jarige ook van wie. Je kunt altijd stoppen, dan worden de gegevens meteen gewist.`}</p>
+  <div class="chips"><label><input type="checkbox" id="jok">${L`Ik ben de ouder of voogd en ga hiermee akkoord`}</label></div><label class="f">${L`Voor de volwassene: hoeveel is ${ouder[0]} × ${ouder[1]}?`}<input id="jsom" inputmode="numeric" autocomplete="off"></label>
+  <div class="acts"><button data-jarig="deel">${L`Verjaardag delen`}</button></div>`}
+  <h2>${L`Meldingen`}</h2><p>${L`Een berichtje op dit toestel als er iemand jarig is, en als je kind een knuffel krijgt. Hoogstens een paar per dag.`}</p>${kanMeld()?`<div class="acts"><button data-jarig="${j.meld?'uit':'aan'}">${j.meld?L`Meldingen uitzetten`:L`Meldingen aanzetten`}</button>${j.meld?`<button data-jarig="proef">${L`Proefmelding sturen`}</button>`:''}</div>`:`<p class="warn">${L`Hier kan dat niet. Op een iPhone of iPad lukt het alleen als het spel op het beginscherm staat en je het via dat icoon opent.`}</p>`}
   <p id="jnote" class="warn" role="status" style="margin-top:8px">${esc(jnote)}</p></div>`}
 const meldUit=async()=>{const j=p.jarig;await api('/geenmelding',{sleutel:j.sleutel});const a=await(await navigator.serviceWorker.getRegistration())?.pushManager?.getSubscription();await a?.unsubscribe()};
-const zeg=t=>{jnote=t;if($('jnote'))$('jnote').textContent=t},doe=(bezig,f)=>async()=>{const b=document.querySelectorAll('#jarig button');b.forEach(x=>x.disabled=true);zeg(bezig);
-  try{zeg(await f()||'');save();if(view==='set')settings()}catch(e){zeg(e.message==='naam'?'Deze naam kan niet. Gebruik een voornaam met alleen letters.':e.message==='druk'?'Het is nu heel druk. Probeer het later opnieuw.':'Dat lukte niet. Is er internet? Probeer het opnieuw.')}finally{b.forEach(x=>x.disabled=false);jnote=''}};
+const zeg=t=>{jnote=t;if($('jnote'))$('jnote').textContent=t},doe=f=>async()=>{const b=document.querySelectorAll('#jarig button');b.forEach(x=>x.disabled=true);zeg(L`Even geduld…`);
+  try{zeg(await f()||'');save();if(view==='set')settings()}catch(e){zeg(e.message==='naam'?L`Deze naam kan niet. Gebruik een voornaam met alleen letters.`:e.message==='druk'?L`Het is nu heel druk. Probeer het later opnieuw.`:L`Dat lukte niet. Is er internet? Probeer het opnieuw.`)}finally{b.forEach(x=>x.disabled=false);jnote=''}};
 const JARIG={
   deel(){const n=$('jnaam').value.trim(),d=+$('jdag').value,m=+$('jmaand').value;
-    if(!n)return zeg('Vul een voornaam of bijnaam in.');if(!d||!m||d>new Date(2024,m,0).getDate())return zeg('Kies een dag en een maand die bestaan.');
-    if(!$('jok').checked)return zeg('Vink eerst aan dat je akkoord gaat.');if(+$('jsom').value!==ouder[0]*ouder[1])return zeg('Het antwoord op de som is nog niet juist.');
+    if(!n)return zeg(L`Vul een voornaam of bijnaam in.`);if(!d||!m||d>new Date(2024,m,0).getDate())return zeg(L`Kies een dag en een maand die bestaan.`);
+    if(!$('jok').checked)return zeg(L`Vink eerst aan dat je akkoord gaat.`);if(+$('jsom').value!==ouder[0]*ouder[1])return zeg(L`Het antwoord op de som is nog niet juist.`);
     const dag=[m,d].map(x=>String(x).padStart(2,'0')).join('-');
-    doe('Even geduld…',async()=>{const r=await api('/delen',{sleutel:sleutel(),naam:n,dag});Object.assign(p.jarig,{naam:r.naam,dag,deelt:true});laatst=0;return'De verjaardag wordt gedeeld.'})()},
-  stop:doe('Even geduld…',async()=>{await api('/stoppen',{sleutel:sleutel()});Object.assign(p.jarig,{deelt:false,naam:'',dag:''});brief=null;laatst=0;return'De verjaardag wordt niet meer gedeeld en de gegevens zijn gewist.'}),
-  aan:doe('Even geduld…',async()=>{ // eerst de toestemming, want iPhones vragen die alleen meteen na een tik
-    if(await Notification.requestPermission()!=='granted')return'Meldingen zijn niet toegestaan. Je kunt dat veranderen in de instellingen van je toestel.';
+    doe(async()=>{const r=await api('/delen',{sleutel:sleutel(),naam:n,dag});Object.assign(p.jarig,{naam:r.naam,dag,deelt:true});laatst=0;return L`De verjaardag wordt gedeeld.`})()},
+  stop:doe(async()=>{await api('/stoppen',{sleutel:sleutel()});Object.assign(p.jarig,{deelt:false,naam:'',dag:''});brief=null;laatst=0;return L`De verjaardag wordt niet meer gedeeld en de gegevens zijn gewist.`}),
+  aan:doe(async()=>{ // eerst de toestemming, want iPhones vragen die alleen meteen na een tik
+    if(await Notification.requestPermission()!=='granted')return L`Meldingen zijn niet toegestaan. Je kunt dat veranderen in de instellingen van je toestel.`;
     const g=await navigator.serviceWorker.ready,k=(await api('/sleutel')).sleutel,oud=await g.pushManager.getSubscription();await oud?.unsubscribe();
     const a=await g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt())});
-    await api('/melding',{sleutel:sleutel(),endpoint:a.endpoint});p.jarig.meld=true;return'Meldingen staan aan.'}),
-  proef:doe('Even geduld…',async()=>{const r=await api('/proef',{sleutel:sleutel()});
-    if(!r.toestel||r.status===404||r.status===410){p.jarig.meld=false;return'Dit toestel was niet meer aangemeld. Zet de meldingen opnieuw aan.'}
-    return r.status>=200&&r.status<300?'De proefmelding is verstuurd. Komt ze niet binnen de minuut? Kijk bij de instellingen van je toestel of meldingen voor Getallenstraat aan staan, en of Niet storen of een focus aan staat.':`De proefmelding is geweigerd (code ${r.status}${r.reden?' '+esc(r.reden):''}).`}),
-  uit:doe('Even geduld…',async()=>{await meldUit();p.jarig.meld=false;return'Meldingen staan uit.'})
+    await api('/melding',{sleutel:sleutel(),endpoint:a.endpoint});p.jarig.meld=true;return L`Meldingen staan aan.`}),
+  proef:doe(async()=>{const r=await api('/proef',{sleutel:sleutel()});
+    if(!r.toestel||r.status===404||r.status===410){p.jarig.meld=false;return L`Dit toestel was niet meer aangemeld. Zet de meldingen opnieuw aan.`}
+    return r.status>=200&&r.status<300?L`De proefmelding is verstuurd. Komt ze niet binnen de minuut? Kijk bij de instellingen van je toestel of meldingen voor Getallenstraat aan staan, en of Niet storen of een focus aan staat.`:L`De proefmelding is geweigerd (code ${r.status+(r.reden?' '+esc(r.reden):'')}).`}),
+  uit:doe(async()=>{await meldUit();p.jarig.meld=false;return L`Meldingen staan uit.`})
 };
 // ook als het spel al openstond: op een computer blijft een venster zichtbaar als je naar een ander venster gaat
 document.addEventListener('visibilitychange',haal);addEventListener('focus',haal);setInterval(haal,3e5);
 
 /* start: wacht kort op de bewaarde gegevens, speel anders verder met wat op dit toestel staat */
 let kept=null;
-function open(){if(ready)return;ready=true;if(kept?.q&&!kept.done){s={...s,...kept};draw()}else{if(kept)s.count=kept.count||0;next()}if(kept?.view==='set')show('set');xmas();nieuws();haal()}
+function open(){if(ready)return;ready=true;kiesTaal();if(kept?.q&&!kept.done){s={...s,...kept};draw()}else{if(kept)s.count=kept.count||0;next()}if(kept?.view==='set')show('set');xmas();nieuws();haal()}
 /* opslag op dit toestel (IndexedDB): 'stand' en foto's */
 let idb=null;
 const tx=(m,f)=>new Promise((ok,no)=>{const x=idb.transaction('k',m),q=f(x.objectStore('k'));x.oncomplete=()=>ok(q.result);x.onerror=x.onabort=()=>no(x.error)});
 const put=(k,v)=>tx('readwrite',o=>o.put(v,k)),read=b=>new Promise((ok,no)=>{const f=new FileReader;f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
 const store={upload:async b=>{const id='f'+Date.now()+rnd(1000),u=await read(b);await put(id,u);PH[id]=u;return{id}},delete:async id=>{delete PH[id];await tx('readwrite',o=>o.delete(id))}};
 async function start(){
+  kiesTaal();
   $('today').textContent='';
   try{idb=await new Promise((ok,no)=>{const q=indexedDB.open('getallenstraat',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
     const ks=await tx('readonly',o=>o.getAllKeys()),vs=await tx('readonly',o=>o.getAll());let st=null;ks.forEach((k,i)=>{if(k==='stand')st=vs[i];else PH[k]=vs[i]});
     if(st&&st.t>=p.t)adopt(st);assets=store;ref={set:d=>put('stand',d)};cloud=true;navigator.storage?.persist?.().catch(()=>{})}
-  catch{note='Dit toestel kan de voortgang niet goed bewaren.'}
+  catch{note=L`Dit toestel kan de voortgang niet goed bewaren.`}
   open();
 }
 async function backup(){
@@ -569,14 +582,14 @@ async function restore(f){
     for(const[k,v]of Object.entries(o.photos||{}))if(id(k)&&/^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(v))ph[k]=v;
     const rw=(r,z)=>{const n={id:id(r.id)||z,asset:id(r.asset),name:txt(r.name,60),days:int(r.days,1,31,7),per:int(r.per,3,50,15),secret:!!r.secret,ratio:Math.max(.7,Math.min(1.9,+r.ratio||1.3)),got:[]};n.got=[...new Set(r.got)].filter(i=>Number.isInteger(i)&&i>=0&&i<n.days*n.per);if(r.day)n.day={d:txt(r.day.d,10),n:int(r.day.n,0,50,0)};return n};
     const g=q.set,ms=(g.modes||[]).filter(k=>M[k]),tb=(g.tables||[]).filter(n=>n>=1&&n<=10&&Number.isInteger(n));
-    const np={t:Date.now(),nieuws:p.nieuws,nieuwsouder:p.nieuwsouder,set:{modes:ms.length?ms:Object.keys(M),tables:tb.length?tb:[1,2,5,10],upto:g.upto===5?5:10,sum:int(g.sum,5,100,20),brug:['alle','met','zonder'].includes(g.brug)?g.brug:'alle',nums:txt(g.nums,200),split:txt(g.split,200)},rewards:q.rewards.map((r,i)=>rw(r,'r'+i)),active:id(q.active),kid:{name:txt(q.kid?.name,24),asset:id(q.kid?.asset)},demo:{...p.demo,got:rw({...p.demo,got:q.demo?.got||[]},'demo').got},miss:(q.miss||[]).slice(0,20).map(x=>txt(x,30))};
+    const np={t:Date.now(),taal:TAALNAAM[q.taal]?q.taal:p.taal,nieuws:p.nieuws,nieuwsouder:p.nieuwsouder,set:{modes:ms.length?ms:Object.keys(M),tables:tb.length?tb:[1,2,5,10],upto:g.upto===5?5:10,sum:int(g.sum,5,100,20),brug:['alle','met','zonder'].includes(g.brug)?g.brug:'alle',nums:txt(g.nums,200),split:txt(g.split,200)},rewards:q.rewards.map((r,i)=>rw(r,'r'+i)),active:id(q.active),kid:{name:txt(q.kid?.name,24),asset:id(q.kid?.asset)},demo:{...p.demo,got:rw({...p.demo,got:q.demo?.got||[]},'demo').got},miss:(q.miss||[]).slice(0,20).map(x=>txt(x,30))};
     /* meldingen en tellers horen bij het toestel, niet bij de kopie */
     np.tel=p.tel;
     const qj=q.jarig||{},sl=/^[0-9a-f]{32}$/.test(qj.sleutel)?qj.sleutel:'';np.jarig={sleutel:sl,naam:txt(qj.naam,20),dag:/^\d\d-\d\d$/.test(qj.dag)?qj.dag:'',deelt:!!sl&&!!qj.deelt,meld:false,gevraagd:/^\d{4}-\d\d-\d\d$/.test(qj.gevraagd)?qj.gevraagd:'',gezien:int(qj.gezien,0,1e12,0)};
     if(p.jarig.meld)meldUit().catch(()=>{});
     await tx('readwrite',o=>{o.clear();for(const k in ph)o.put(ph[k],k);return o.put(np,'stand')});
-    for(const k in PH)delete PH[k];Object.assign(PH,ph);p=np;shown='';delete $('kid').dataset.a;s.q=null;s.again=[];save();settings();$('bknote').textContent='De reservekopie is teruggezet.'}
-  catch{$('bknote').textContent='Dit bestand kon niet worden teruggezet. Kies een reservekopie van dit spel.';$('import').value=''}
+    for(const k in PH)delete PH[k];Object.assign(PH,ph);p=np;shown='';delete $('kid').dataset.a;s.q=null;s.again=[];save();kiesTaal();settings();$('bknote').textContent=L`De reservekopie is teruggezet.`}
+  catch{$('bknote').textContent=L`Dit bestand kon niet worden teruggezet. Kies een reservekopie van dit spel.`;$('import').value=''}
 }
 start();
 if('serviceWorker' in navigator){
