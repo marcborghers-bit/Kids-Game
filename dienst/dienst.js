@@ -47,21 +47,25 @@ async function vapid(env) {
   const { prive, open } = JSON.parse(v);
   return paar = { open, prive: await crypto.subtle.importKey('jwk', prive, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']) };
 }
-async function stuur(env, toestellen) {
-  if (!toestellen.length) return;
+// geeft per toestel het antwoord van de meldingendienst terug, 0 als die niet bereikbaar was
+async function stuur(env, toestellen, haast = 'normal') {
+  if (!toestellen.length) return [];
   const { open, prive } = await vapid(env), weg = [];
   for (const o of new Set(toestellen.map(t => new URL(t.endpoint).origin))) {
     if (bewijs[o]?.tot > Date.now()) continue;
     const kop = b64(tekst('{"typ":"JWT","alg":"ES256"}')) + '.' + b64(tekst(JSON.stringify({ aud: o, exp: Math.floor(Date.now() / 1000) + 43200, sub: env.SITE })));
     bewijs[o] = { tot: Date.now() + 36e6, t: kop + '.' + b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, prive, tekst(kop))) };
   }
-  await Promise.all(toestellen.map(async t => {
+  const antwoord = await Promise.all(toestellen.map(async t => {
     try {
-      const r = await fetch(t.endpoint, { method: 'POST', redirect: 'manual', headers: { TTL: '43200', Authorization: `vapid t=${bewijs[new URL(t.endpoint).origin].t}, k=${open}` } });
+      const r = await fetch(t.endpoint, { method: 'POST', redirect: 'manual', headers: { TTL: '43200', Urgency: haast, Authorization: `vapid t=${bewijs[new URL(t.endpoint).origin].t}, k=${open}` } });
       if (r.status === 404 || r.status === 410) weg.push(t.endpoint);
-    } catch { }
+      const reden = r.ok ? '' : (/"reason"\s*:\s*"(\w{1,40})"/.exec((await r.text()).slice(0, 500)) ?? [])[1] ?? '';
+      return { status: r.status, reden };
+    } catch { return { status: 0, reden: '' } }
   }));
   if (weg.length) await env.DB.prepare('DELETE FROM toestel WHERE endpoint IN (SELECT value FROM json_each(?))').bind(JSON.stringify(weg)).run();
+  return antwoord;
 }
 
 const jarigen = (env, dag, ik) => env.DB.prepare(`SELECT id, naam FROM kind k WHERE dag IN (SELECT value FROM json_each(?)) AND sleutel <> ?
@@ -114,11 +118,11 @@ const PADEN = {
       SELECT id, ?1, coalesce((SELECT naam FROM kind WHERE sleutel = ?1), ''), ?2, ?3 FROM kind k
       WHERE id IN (SELECT value FROM json_each(?4)) AND dag IN (SELECT value FROM json_each(?5)) AND sleutel <> ?1
       AND (SELECT count(*) FROM knuffel WHERE naar = k.id AND dag = ?3) < ${MAX_KNUFFELS}`).bind(ik, b.soort, dag, naar, dagen(dag)).run();
-    // hoogstens om de 3 uur een melding bij de jarige
+    // hoogstens om de 3 uur een melding bij de jarige, geteld vanaf de laatste die echt naar een toestel ging
     const { results } = await env.DB.prepare(`UPDATE kind SET gemeld = ?1 WHERE id IN (SELECT naar FROM knuffel WHERE van = ?2 AND dag = ?3)
-      AND id IN (SELECT value FROM json_each(?4)) AND gemeld < ?5 RETURNING sleutel`).bind(Date.now(), ik, dag, naar, uur3).all();
+      AND id IN (SELECT value FROM json_each(?4)) AND gemeld < ?5 AND sleutel IN (SELECT sleutel FROM toestel) RETURNING sleutel`).bind(Date.now(), ik, dag, naar, uur3).all();
     if (results.length) ctx.waitUntil(env.DB.prepare('SELECT endpoint FROM toestel WHERE sleutel IN (SELECT value FROM json_each(?))')
-      .bind(JSON.stringify(results.map(r => r.sleutel))).all().then(t => stuur(env, t.results)));
+      .bind(JSON.stringify(results.map(r => r.sleutel))).all().then(t => stuur(env, t.results, 'high')));
     return {};
   },
 
@@ -127,6 +131,11 @@ const PADEN = {
     if (e.length > 1000 || !(PUSH.test(e) || env.PUSH_TEST && e.startsWith(env.PUSH_TEST))) throw new Fout(400, 'endpoint');
     await env.DB.prepare('INSERT INTO toestel (sleutel, endpoint, gezien) VALUES (?1, ?2, ?3) ON CONFLICT (sleutel) DO UPDATE SET endpoint = ?2, gezien = ?3').bind(ik, e, nu()).run();
     return {};
+  },
+  // proefmelding naar het eigen toestel, met het antwoord van de meldingendienst
+  async '/proef'(env, b) {
+    const { results } = await env.DB.prepare('SELECT endpoint FROM toestel WHERE sleutel = ?').bind(await hash(b.sleutel)).all();
+    return { toestel: results.length > 0, ...(await stuur(env, results, 'high'))[0] };
   },
   async '/geenmelding'(env, b) {
     await env.DB.prepare('DELETE FROM toestel WHERE sleutel = ?').bind(await hash(b.sleutel)).run();

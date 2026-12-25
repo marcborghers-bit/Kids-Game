@@ -27,9 +27,11 @@ class Web(http.server.SimpleHTTPRequestHandler):
 
     def do_POST(self):  # speelt de meldingendienst van Apple of Google
         pushes.append((self.path, dict(self.headers)))
-        self.send_response(410 if "weg" in self.path else 201)
-        self.send_header("Content-Length", "0")
+        fout = b'{"reason":"BadJwtToken"}' if "fout" in self.path else b""
+        self.send_response(410 if "weg" in self.path else 403 if fout else 201)
+        self.send_header("Content-Length", str(len(fout)))
         self.end_headers()
+        self.wfile.write(fout)
 
     def log_message(self, *a):
         pass
@@ -204,6 +206,23 @@ def proef(url, api):
         assert vraag("/vandaag", sleutel=S(10))[1]["meld"] and not vraag("/vandaag", sleutel=S(11))[1]["meld"]
         assert vraag("/bericht", sleutel=S(10))[1] == {"knuffel": False, "jarigen": ["Noor"]}
 
+        # een knuffel van voor de meldingen aan stonden, houdt de melding van een latere knuffel niet tegen
+        assert vraag("/delen", sleutel=S(20), naam="Sam", dag=md)[0] == 200
+        sam = [x["id"] for x in vraag("/vandaag")[1]["jarigen"] if x["naam"] == "Sam"]
+        assert vraag("/knuffel", sleutel=S(21), naar=sam, soort="vos")[0] == 200
+        assert vraag("/melding", sleutel=S(20), endpoint=f"{url}/push/sam")[0] == 200
+        for n in (22, 23):
+            assert vraag("/knuffel", sleutel=S(n), naar=sam, soort="vos")[0] == 200
+        time.sleep(.7)
+        sams = [k for x, k in pushes if x == "/push/sam"]
+        assert len(sams) == 1 and sams[0]["Urgency"] == "high", sams
+        # proefmelding: het antwoord van de meldingendienst komt terug
+        assert vraag("/proef", sleutel=S(20))[1] == {"toestel": True, "status": 201, "reden": ""}
+        assert vraag("/proef", sleutel=S(24))[1] == {"toestel": False}
+        assert vraag("/melding", sleutel=S(24), endpoint=f"{url}/push/fout")[0] == 200
+        assert vraag("/proef", sleutel=S(24))[1] == {"toestel": True, "status": 403, "reden": "BadJwtToken"}
+        assert vraag("/stoppen", sleutel=S(20))[0] == 200
+
         # meldingen aanzetten in het spel (de browser hier kan zich niet echt aanmelden) en tonen in de service worker
         m = spel(meld=True)
         m.click("#feestok")
@@ -212,6 +231,9 @@ def proef(url, api):
         m.click("[data-jarig=aan]")
         m.wait_for_selector("[data-jarig=uit]")
         assert m.evaluate("sleutel") == 65
+        m.click("[data-jarig=proef]")
+        m.wait_for_selector("text=De proefmelding is verstuurd")
+        assert pushes[-1][0] == "/push/m"
         if len(sys.argv) > 1:
             m.locator("#jarig").screenshot(path=f"{sys.argv[1]}/instellingen.png")
         cdp, reg = m.context.new_cdp_session(m), []
