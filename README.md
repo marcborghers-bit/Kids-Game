@@ -42,6 +42,7 @@ De dienst telt per dag hoeveel toestellen het spel voor het eerst openen (in de 
     pip install playwright pillow && playwright install chromium
     python3 tests/test_taal.py       # ook Node.js nodig
     python3 tests/test_spel.py
+    python3 tests/test_app.py        # installeren als app
     python3 tests/test_knuffels.py   # ook Node.js nodig, start de online dienst lokaal
 
 ## Licentie

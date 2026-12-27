@@ -24,6 +24,7 @@ jobs:
       - run: python tests/test_taal.py
       - run: python tests/test_spel.py
       - run: python tests/test_knuffels.py
+      - run: python tests/test_app.py
 
   dienst:
     needs: test

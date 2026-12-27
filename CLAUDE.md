@@ -9,7 +9,7 @@ Rekenspel voor kinderen, in het Nederlands (nl-BE), Belgisch Frans en Engels. Ge
 - `.github/workflows/online.yml`: test en zet `main` online. Wat op `main` komt, krijgen alle gezinnen.
 - `public/dienst.js`: adres van de online dienst, gedeeld door het spel en `sw.js`.
 - `dienst/`: online dienst voor de verjaardagsknuffels en de dagtellers (Cloudflare Worker en D1). Overzicht van de tellers: `/cijfers`, met een geheime code. Wijzig de database alleen met een nieuw bestand in `dienst/migrations/`.
-- `tests/test_taal.py`, `tests/test_spel.py` en `tests/test_knuffels.py`: draai deze tests na elke wijziging.
+- `tests/test_taal.py`, `tests/test_spel.py`, `tests/test_knuffels.py` en `tests/test_app.py`: draai deze tests na elke wijziging.
 
 ## Afspraken
 
