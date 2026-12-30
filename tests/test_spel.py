@@ -1,4 +1,4 @@
-"""Speelt het spel in een browser: antwoorden, bewaren, zonder internet, reservekopie, vaste knoppen, kerstgroet, nieuwtje en talen."""
+"""Speelt het spel in een browser: antwoorden, bewaren, zonder internet, reservekopie, vaste knoppen, kerstgroet, nieuwjaar, nieuwtje en talen."""
 import functools, http.server, json, pathlib, re, tempfile, threading
 from PIL import Image
 from playwright.sync_api import sync_playwright
@@ -195,6 +195,33 @@ def main():
         x.click("#gear")
         assert x.is_visible("#set")
 
+        # op 1 januari is er vuurwerk, met dezelfde tikken, ook als de app sinds Kerstmis openstond
+        for dag in ["2026-12-31", "2027-01-02", "2027-02-01"]:
+            assert not open_spel(b, url, fouten, dag).is_visible("#xmas"), dag
+        beeld = "(() => { const c = document.querySelector('#xmas canvas'); return c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(Boolean) })()"
+        for taal, wens in [("nl-BE", "Gelukkig nieuwjaar!"), ("fr-BE", "Bonne année !"), ("en-GB", "Happy New Year!")]:
+            x = open_spel(b, url, fouten, "2027-01-01", taal=taal)
+            assert wens in x.inner_text("#xmas").replace("\u00a0", " ").replace("\u202f", " ") and "2027" in x.inner_text("#xmas")
+        x.wait_for_function(beeld)
+        vraag = x.inner_text("#stage")
+        x.evaluate("""() => { window.bel = 0; const s = AudioBufferSourceNode.prototype.start;
+            AudioBufferSourceNode.prototype.start = function (...a) { bel++; return s.apply(this, a) } }""")
+        x.click("#xmas button")
+        assert x.evaluate("bel") > 10 and x.is_visible("#xmas") and not x.is_visible("#xmas button")
+        x.click("#xmas")
+        x.wait_for_selector("#xmas", state="hidden")
+        assert x.inner_text("#stage") == vraag
+        x.reload()
+        x.wait_for_selector("#xmas:visible")
+        x.wait_for_selector("#xmas", state="hidden", timeout=14000)
+        x = open_spel(b, url, fouten, "2026-12-25")
+        x.click("#xmas button")
+        x.click("#xmas")
+        x.wait_for_selector("#xmas", state="hidden")
+        x.clock.set_system_time("2027-01-01T09:00:00+01:00")
+        x.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        x.wait_for_selector("#xmas.nj:visible")
+
         # het nieuwtje komt vanaf 26 december één keer per toestel, en alleen als er een dienst is
         assert not open_spel(b, url, fouten, "2026-12-26").is_visible("#nieuws"), "nieuwtje zonder dienst"
         Stil.dienst = url + "dienst"  # een dienst die niet antwoordt
@@ -202,6 +229,8 @@ def main():
             assert not open_spel(b, url, fouten, dag).is_visible("#nieuws"), dag
         x = open_spel(b, url, fouten, "2026-12-26")
         assert "Psst" in x.inner_text("#nieuws")
+        n = open_spel(b, url, fouten, "2027-01-01")
+        assert n.is_visible("#xmas") and not n.is_visible("#nieuws"), "vos en vuurwerk tegelijk"
         x.evaluate("""() => { window.stem = []; const p = HTMLMediaElement.prototype.play;
             HTMLMediaElement.prototype.play = function () { stem.push(this); return p.apply(this) } }""")
         x.click("#nieuws button")

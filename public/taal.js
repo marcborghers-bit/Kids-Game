@@ -100,9 +100,11 @@ self.TEKST=[
 ['Rijen van {0}. Hoeveel rijen zijn er?','Des rangées de {0}. Combien y en a-t-il ?','Rows of {0}. How many rows are there?'],
 ['Spring van {0} naar {1}, en dan van {2} naar {3}. Tel je sprongen samen.','Saute de {0} à {1}, puis de {2} à {3}. Additionne tes bonds.','Jump from {0} to {1}, then from {2} to {3}. Add your jumps together.'],
 ['Ga op de getallenlijn van {0} naar {1}. Hoe groot is die sprong?','Va de {0} à {1} sur la ligne des nombres. De combien est ce bond ?','Go from {0} to {1} on the number line. How big is that jump?'],
-/* ## Kerstgroet en verjaardag (voor het kind) */
+/* ## Kerstgroet, nieuwjaar en verjaardag (voor het kind) */
 ['Vrolijk kerstfeest, {0}!','Joyeux Noël, {0} !','Merry Christmas, {0}!'],
 ['Vrolijk kerstfeest!','Joyeux Noël !','Merry Christmas!'],
+['Gelukkig nieuwjaar, {0}!','Bonne année, {0} !','Happy New Year, {0}!'],
+['Gelukkig nieuwjaar!','Bonne année !','Happy New Year!'],
 ['Tik voor geluid','Touche pour le son','Tap for sound'],
 ['Gelukkige verjaardag, {0}!','Joyeux anniversaire, {0} !','Happy birthday, {0}!'],
 ['Gelukkige verjaardag!','Joyeux anniversaire !','Happy birthday!'],
