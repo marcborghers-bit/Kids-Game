@@ -73,13 +73,14 @@ header{background:#12667c;color:#fff;padding:7px 16px;height:58px}#kid{width:42p
 #feest .kies{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(100%,460px)}#feest .kies button{background:#fff;color:#16323c;border-color:#ffd765;padding:8px 4px}#feest .kies svg{display:block;width:100%;height:clamp(84px,17svh,140px)}
 #feest .groep{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:520px}#feest .groep svg{width:clamp(74px,22vw,120px);height:auto;animation:knuf 1.1s ease-in-out infinite alternate}#feest .groep svg:nth-child(2n){animation-delay:-.6s}@keyframes knuf{from{transform:translateY(4px) rotate(-4deg)}to{transform:translateY(-6px) rotate(4deg)}}
 #feest>button{background:transparent;color:#fff;border-color:#a9d3dc}#feest>button.main{background:var(--red);border-color:var(--red);font-size:22px;min-height:54px;padding:8px 24px}
-/* kerstgroet: enkel op 25 december, tik voor geluid en nog eens om verder te gaan */
+/* kerstgroet op 25 december en nieuwjaarsgroet (.nj) op 1 januari: tik voor geluid en nog eens om verder te gaan */
 #xmas{position:fixed;inset:0;z-index:6;overflow:hidden;cursor:pointer;color:#fff;text-align:center;background:linear-gradient(#0b2f40,#12556a 45%,#3b8291 75%);transition:opacity .5s}#xmas.weg{opacity:0}
 #xmas .straat{position:absolute;bottom:0;left:50%;width:max(100%,760px);transform:translateX(-50%)}#xmas .straat svg{display:block;width:100%;aspect-ratio:1000/270}#xmas .straat svg>rect,#xmas .straat svg>rect+path{display:none}
 #xmas .wens{position:absolute;inset:9svh 16px auto;margin:0;font-size:clamp(24px,min(10vw,12svh),64px);line-height:1.1;font-weight:800;text-wrap:balance;overflow-wrap:anywhere;animation:wens .8s ease-out}
 #xmas .slee{position:absolute;top:36svh;left:50%;width:min(94vw,620px,80svh);translate:-50% 0;animation:slee 8s linear both}#xmas .slee svg{display:block;width:100%;overflow:visible;animation:wieg 1s ease-in-out infinite alternate}
 #xmas button{position:absolute;bottom:max(20px,env(safe-area-inset-bottom,0px));left:50%;translate:-50% 0;white-space:nowrap;font-size:22px;min-height:54px;padding:8px 24px;box-shadow:0 4px 0 #0b2f4066}
 #xmas .vlok{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.85;animation:vlok linear infinite}
+#xmas.nj{background:linear-gradient(#050f22,#0d2c44 55%,#2c5a78)}#xmas canvas{position:absolute;inset:0;width:100%;height:100%}#xmas.nj .straat svg{filter:brightness(.62) saturate(.9)}#xmas.nj .straat .win{fill:#fff3a6}#xmas.nj .straat .star,#xmas.nj .straat svg>g:last-child{display:none}#xmas.nj .wens{text-shadow:0 2px 12px #050f22,0 0 3px #050f22}#xmas .jaar{display:block;font-size:1.7em;line-height:1;color:#ffd765}
 @keyframes wens{from{opacity:0;transform:scale(.7)}}
 @keyframes slee{0%{transform:translate(calc(-50vw - 60%),9svh) rotate(-5deg)}35%{transform:translate(-7vw,0) rotate(-2deg)}65%{transform:translate(7vw,-1svh) rotate(-2deg)}100%{transform:translate(calc(50vw + 60%),-14svh) rotate(-9deg)}}
 @keyframes wieg{from{transform:translateY(-3%)}to{transform:translateY(3%)}}
@@ -393,7 +394,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
   if(/^\d$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('del');else if(e.key==='Enter'&&!e.target.closest('button')){e.preventDefault();check()}});
 let wide=innerWidth;addEventListener('resize',()=>{if(innerWidth===wide)return;wide=innerWidth;if(view==='game'&&ready)prize()});
 
-/* kerstgroet: de Kerstman vliegt voorbij bij het openen op 25 december (datum van het toestel) */
+/* kerstgroet: de Kerstman vliegt voorbij bij het openen op 25 december. Op 1 januari toont xmas() vuurwerk. (datum van het toestel) */
 const deer=(x,y,nose)=>`<g transform="translate(${x} ${y})"><path d="M-24 8l-20 22-14-2M-16 12l-8 28-14 2M20 10l22 14 14-8M12 12l24 26 14-2" fill="none" stroke="#6b3f22" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M-32-6q-14-4-14-14 12 0 18 8Z" fill="#f7efe2"/><ellipse rx="35" ry="17" fill="#9a6237"/><path d="M14-8Q28-20 32-44L52-36Q48-8 30 8Z" fill="#9a6237"/><path d="M40-52q-8-14-2-30M36-68l-12-8M46-52q2-14 14-24M52-66l-2-14" fill="none" stroke="#e8cfa4" stroke-width="4.5" stroke-linecap="round"/><path d="M34-46l-14-4 10 12Z" fill="#7d4c29"/><ellipse cx="50" cy="-42" rx="19" ry="12" transform="rotate(14 50 -42)" fill="#9a6237"/><circle cx="50" cy="-46" r="2.8" fill="#23140c"/><circle cx="68" cy="-38" r="${nose?7:5}" fill="${nose?'#ff3b30':'#3a241c'}"/><path d="M20-14l24 14" stroke="#c8372d" stroke-width="8"/><circle cx="33" cy="-4" r="4.5" fill="#ffd765"/></g>`;
 const SLEE=`<svg viewBox="0 0 640 220" aria-hidden="true"><path d="M196 128Q300 150 372 118T520 100" fill="none" stroke="#ffd765" stroke-width="4"/>${deer(360,122)}${deer(516,104,1)}
 <path d="M20 112q-14-62 34-74 44 2 44 74Z" fill="#8a5a34"/><path d="M44 44q14 8 28-2" fill="none" stroke="#ffd765" stroke-width="5" stroke-linecap="round"/><g stroke="#ffd765" stroke-width="5"><path d="M76 66h34v40H76Z" fill="#2f8796"/><path d="M93 66v40"/></g>
@@ -408,20 +409,55 @@ function bellen(sec){
   for(let i=0;i*.26<sec-.4;i++){const n=a.createBufferSource(),v=a.createGain();n.buffer=b;n.playbackRate.value=[1,.94,1.04,.97][i%4];v.gain.value=i%2?.55:1;n.connect(v).connect(g);n.start(t0+i*.26)}
   return()=>{g.gain.cancelScheduledValues(0);g.gain.setTargetAtTime(0,a.currentTime,.12);setTimeout(()=>a.close(),700)};
 }
-let greeted=false;
+/* vuurwerk op 1 januari. Elke pijl: seconde van de knal, plaats (deel van breedte en hoogte), kleur, grootte. Beeld en geluid volgen dezelfde lijst.
+   Nooit meer dan drie knallen per seconde en geen flitsen over het hele scherm, voor wie daar gevoelig voor is. */
+const VUUR=[[1,.5,.42,'#ffd765',1],[1.9,.22,.36,'#ff6b5e',.8],[2.6,.78,.4,'#6fd3ff',.85],[3.4,.4,.52,'#8ef0a0',.7],[4,.7,.3,'#ff9de2',.9],[4.7,.18,.5,'#ffd765',.75],[5.3,.55,.38,'#6fd3ff',1],[6,.84,.5,'#8ef0a0',.7],[6.5,.3,.34,'#ff9de2',.85],[7.1,.65,.46,'#ff6b5e',.8],[7.7,.2,.42,'#6fd3ff',.9],[8.1,.8,.36,'#ffd765',.9],[8.5,.5,.4,'#ffffff',1.25]];
+/* elk beeld hangt enkel af van de tijd t, dus één beeld tekenen kan ook: dat krijgt wie weinig beweging wil */
+function vuurwerk(c){
+  const g=c.getContext('2d'),kalm=matchMedia('(prefers-reduced-motion:reduce)').matches,t0=performance.now();let bezig=true;
+  const beeld=()=>{
+    if(!bezig)return;const d=Math.min(2,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight,t=(performance.now()-t0)/1000;
+    if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+    g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);g.lineCap='round';
+    VUUR.forEach(([knal,px,py,kleur,maat],n)=>{
+      const x=px*w,y=py*h,a=kalm?(n>2?-1:.7):t-knal;g.strokeStyle=g.fillStyle=kleur;
+      if(a<0){const u=1+a/.9;if(kalm||u<0)return;const op=v=>h*.86+(y-h*.86)*(1-(1-v)**2);g.globalAlpha=.8;g.lineWidth=3;g.beginPath();g.moveTo(x,op(Math.max(0,u-.12)));g.lineTo(x,op(u));g.stroke();return}
+      if(a>2)return;
+      const R=Math.min(w*.42,h*.26)*maat,plek=(hoek,s,v)=>{const q=R*s*(1-Math.exp(-2.6*v));return[x+Math.cos(hoek)*q,y+Math.sin(hoek)*q+R*.16*v*v]};
+      for(let i=0;i<96;i++){const ring=i%3,hoek=(i+ring/3)*Math.PI/48+n,s=[1,.74,.45][ring]*(.9+i*7%11/55),oud=plek(hoek,s,Math.max(0,a-.28)),nu=plek(hoek,s,a);
+        g.globalAlpha=Math.max(0,1-(a/2)**2)*(a>1&&i%2?.45+.55*Math.sin(a*14+i):1);g.lineWidth=ring?2.2:3;g.strokeStyle=ring===2?'#fff6c9':kleur;
+        g.beginPath();g.moveTo(...oud);g.lineTo(...nu);g.stroke()}
+    });
+    g.globalAlpha=1;if(!kalm)requestAnimationFrame(beeld)};
+  beeld();return()=>{bezig=false};
+}
+/* geluid van het vuurwerk, zelf berekend: een fluitje omhoog, een zachte knal en wat geknetter; geeft een functie om te stoppen */
+function knallen(){
+  const a=new(window.AudioContext||window.webkitAudioContext),t0=a.currentTime,g=a.createGain(),rem=a.createDynamicsCompressor(),b=a.createBuffer(1,a.sampleRate*1.6,a.sampleRate),x=b.getChannelData(0);a.resume();
+  let laag=0;for(let i=0;i<x.length;i++){const u=i/a.sampleRate;laag+=.12*(Math.random()*2-1-laag);x[i]=laag*2.4*Math.exp(-u*5)*Math.min(1,u*400)}
+  for(let k=0;k<70;k++){const van=(.35+Math.random()*1.1)*a.sampleRate|0,v=.1+Math.random()*.16;for(let i=0;i<a.sampleRate*.004&&van+i<x.length;i++)x[van+i]+=v*(Math.random()*2-1)*(1-i/(a.sampleRate*.004))}
+  g.gain.value=.8;g.connect(rem).connect(a.destination);
+  for(const[knal,px,,,maat]of VUUR){
+    const n=a.createBufferSource(),v=a.createGain(),o=a.createOscillator(),f=a.createGain(),t=t0+knal;
+    n.buffer=b;n.playbackRate.value=1.25-maat*.3;v.gain.value=maat;n.connect(v).connect(g);n.start(t);
+    o.frequency.setValueAtTime(600+px*200,t-.85);o.frequency.exponentialRampToValueAtTime(1500+px*500,t-.1);f.gain.setValueAtTime(0,t-.85);f.gain.linearRampToValueAtTime(.05,t-.5);f.gain.linearRampToValueAtTime(0,t-.08);o.connect(f).connect(g);o.start(t-.85);o.stop(t)}
+  return()=>{g.gain.setTargetAtTime(0,a.currentTime,.12);setTimeout(()=>a.close(),700)};
+}
+let greeted='';
 function xmas(){
-  const d=new Date;if(greeted||!ready||view!=='game'||document.hidden||d.getMonth()!==11||d.getDate()!==25)return;greeted=true;
-  const e=$('xmas'),nm=p.kid.name;e.hidden=false;
-  e.innerHTML=`<div class="straat" aria-hidden="true">${STREET}</div>${times(36,i=>{const z=4+i%4*2;return`<i class="vlok" style="left:${i*37%100}%;width:${z}px;height:${z}px;animation-duration:${5+i%5}s;animation-delay:-${i*1.7%9}s"></i>`})}<p class="wens big">${nm?L`Vrolijk kerstfeest, ${esc(nm)}!`:L`Vrolijk kerstfeest!`}</p><div class="slee">${SLEE}</div>`;
-  /* browsers laten pas geluid toe na een tik: de eerste tik start het geluid en de vlucht opnieuw, de volgende sluit */
-  let t,stil=null,luid=false,weg=false;
+  const d=new Date,dag=today(),nj=d.getMonth()===0&&d.getDate()===1;if(greeted===dag||!ready||view!=='game'||document.hidden||!nj&&(d.getMonth()!==11||d.getDate()!==25))return;greeted=dag;
+  const e=$('xmas'),nm=p.kid.name;e.className=nj?'nj':'';e.hidden=false;
+  e.innerHTML=nj?`<canvas aria-hidden="true"></canvas><div class="straat" aria-hidden="true">${STREET}</div><p class="wens big">${nm?L`Gelukkig nieuwjaar, ${esc(nm)}!`:L`Gelukkig nieuwjaar!`}<span class="jaar">${d.getFullYear()}</span></p>`:`<div class="straat" aria-hidden="true">${STREET}</div>${times(36,i=>{const z=4+i%4*2;return`<i class="vlok" style="left:${i*37%100}%;width:${z}px;height:${z}px;animation-duration:${5+i%5}s;animation-delay:-${i*1.7%9}s"></i>`})}<p class="wens big">${nm?L`Vrolijk kerstfeest, ${esc(nm)}!`:L`Vrolijk kerstfeest!`}</p><div class="slee">${SLEE}</div>`;
+  /* browsers laten pas geluid toe na een tik: de eerste tik start het geluid en de vlucht of het vuurwerk opnieuw, de volgende sluit */
+  let t,stil=null,luid=false,weg=false,vuur=nj?vuurwerk(e.querySelector('canvas')):null;
   /* vaste stem, op elk toestel dezelfde. Via een blob, want Safari speelt geluid uit de bewaarde kopie anders niet af. */
-  const stem=new Audio;let url='';const klaar=fetch('kerstman.mp3').then(r=>r.blob()).then(b=>{if(!weg)stem.src=url=URL.createObjectURL(b)}).catch(()=>{});
+  const stem=new Audio;let url='';const klaar=nj?null:fetch('kerstman.mp3').then(r=>r.blob()).then(b=>{if(!weg)stem.src=url=URL.createObjectURL(b)}).catch(()=>{});
   const stop=()=>{if(weg)return;weg=true;clearTimeout(t);removeEventListener('keydown',toets,true);document.removeEventListener('visibilitychange',uit);stil?.();stem.pause();if(url)URL.revokeObjectURL(url);
-    e.classList.add('weg');setTimeout(()=>{e.hidden=true;e.innerHTML='';toon()},500)};
-  const klok=()=>{clearTimeout(t);t=setTimeout(stop,8000)};
+    e.classList.add('weg');setTimeout(()=>{vuur?.();e.hidden=true;e.innerHTML='';toon()},500)};
+  const klok=()=>{clearTimeout(t);t=setTimeout(stop,nj?10500:8000)};
   const zeg=()=>{if(!weg)stem.play().catch(()=>{})};
-  const geluid=()=>{luid=true;url?zeg():klaar.then(zeg);try{stil=bellen(8)}catch{}e.querySelector('button')?.remove();const v=e.querySelector('.slee');v.replaceWith(v.cloneNode(true));klok()};
+  const geluid=()=>{luid=true;if(nj){vuur();vuur=vuurwerk(e.querySelector('canvas'));try{stil=knallen()}catch{}e.querySelector('button')?.remove();return klok()}
+    url?zeg():klaar.then(zeg);try{stil=bellen(8)}catch{}e.querySelector('button')?.remove();const v=e.querySelector('.slee');v.replaceWith(v.cloneNode(true));klok()};
   const tik=()=>luid?stop():geluid(),uit=()=>{if(document.hidden)stop()};
   const toets=k=>{if(k.ctrlKey||k.metaKey||k.altKey||k.key.length>1&&!/^(Enter|Escape|Backspace)$/.test(k.key))return;k.preventDefault();k.stopPropagation();if(!k.repeat)k.key==='Escape'?stop():tik()};
   e.insertAdjacentHTML('beforeend',`<button class="main">${L`Tik voor geluid`}</button>`);
