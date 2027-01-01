@@ -91,8 +91,12 @@ def proef(url, api, code):
 
     def cijfers():  # vandaag: nieuw in browser, nieuw als app, speelbeurten
         t = opener.open(f"{api}/cijfers?code={code}").read().decode()
-        rij = re.search(r"Vandaag</th>(.*?)</tr>", t)[1]
-        return [int(x) for x in re.findall(r"<td>(\d+)</td>", rij)]
+        beurt, web, app = re.search(r"Vandaag</th>(.*?)</tr>", t.split('id="dagen"')[1])[1].split("</td>")[1:4]
+        return [int(x.replace("<td>", "")) for x in (web, app, beurt)]
+
+    def spelers(rij="Vandaag"):  # samen, Nederlands, Frans, Engels
+        t = opener.open(f"{api}/cijfers?code={code}").read().decode().split('id="spelers"')[1].split("</table>")[0]
+        return [int(x) for x in re.findall(r"<td>(\d+)</td>", re.search(rij + r"</th>(.*?)</tr>", t)[1])]
 
     def leeft():
         try:
@@ -118,6 +122,8 @@ def proef(url, api, code):
 
     # dagtellers: alleen bekende tellers, en het overzicht enkel met de code
     assert vraag("/tel", wat="dag")[0] == 400 and vraag("/tel", wat=["web"])[0] == 400
+    for taal, nieuw in [("de", ["dag"]), ("toString", ["dag"]), (None, ["dag"]), ("nl", []), ("nl", "dag"), ("nl", ["jaar"])]:
+        assert vraag("/tel", wat="speler", taal=taal, nieuw=nieuw)[0] == 400, (taal, nieuw)
     assert vraag("/tel", origin="https://elders.example", wat="web")[0] == 403
     for q in ["", "?code=", "?code=fout"]:
         try:
@@ -125,7 +131,7 @@ def proef(url, api, code):
             raise AssertionError("overzicht zonder code")
         except urllib.error.HTTPError as e:
             assert e.code == 403
-    assert cijfers() == [0, 0, 0]
+    assert cijfers() == [0, 0, 0] and spelers() == [0, 0, 0, 0]
 
     with sync_playwright() as p:
         b = p.chromium.launch()
@@ -151,14 +157,15 @@ def proef(url, api, code):
         t.wait_for_timeout(300)
         t.click("#go") if t.is_visible("#pad") else None  # leeg antwoord telt niet
         t.wait_for_timeout(300)
-        assert cijfers() == [1, 0, 0]
+        assert cijfers() == [1, 0, 0] and spelers() == [0, 0, 0, 0]
         antwoord()
         wacht(lambda: cijfers() == [1, 0, 1], "speelbeurt niet geteld")
+        wacht(lambda: spelers() == [1, 1, 0, 0], "speler niet geteld")
         t.reload()
         t.wait_for_selector("#go:visible")
         antwoord()
         t.wait_for_timeout(500)
-        assert cijfers() == [1, 0, 1], "herladen telde dubbel"
+        assert cijfers() == [1, 0, 1] and spelers() == [1, 1, 0, 0], "herladen telde dubbel"
         t.clock.fast_forward(31 * 60000)
         t.reload()
         t.wait_for_selector("#go:visible")
@@ -171,10 +178,32 @@ def proef(url, api, code):
         t.reload()
         t.wait_for_timeout(500)
         assert cijfers() == [1, 1, 2]
-        assert {k for x in verstuurd for k in json.loads(x)} == {"wat"}, "er gaat meer mee dan de teller"
+        # een andere taal op dezelfde dag telt niet opnieuw, de volgende dag wel, maar niet voor de maand of het totaal
+        def dag_later(uren, taal):
+            t.click("#gear")
+            t.select_option("#taal", taal)
+            t.click("[data-act=play]")
+            for _ in range(2):  # meer dan 24 dagen in één keer kan de klok niet aan
+                t.clock.fast_forward(uren * 1800000)
+            t.reload()
+            t.wait_for_selector("#go:visible")
+            antwoord()
+            t.wait_for_timeout(500)
+
+        dag_later(1, "fr")
+        assert spelers() == [1, 1, 0, 0]
+        dag_later(24, "fr")
+        maand = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"][nu.month - 1]
+        wacht(lambda: spelers() == [2, 1, 1, 0], "volgende dag niet geteld")
+        assert spelers("Totaal") == spelers(f"{maand} {nu.year}") == [1, 1, 0, 0]
+        dag_later(24 * 31, "en")
+        assert spelers() == [3, 1, 1, 1] and spelers("Totaal") == [1, 1, 0, 0] and spelers(f"{maand} {nu.year}") == [2, 1, 0, 1]
+        gestuurd = [json.loads(x) for x in verstuurd]
+        assert {k for x in gestuurd for k in x} == {"wat", "taal", "nieuw"}, "er gaat meer mee dan de teller"
+        assert [x["nieuw"] for x in gestuurd if x["wat"] == "speler"] == [["dag", "maand", "ooit"], ["dag"], ["dag", "maand"]]
         if len(sys.argv) > 1:
             t.goto(f"{api}/cijfers?code={code}")
-            t.screenshot(path=f"{sys.argv[1]}/cijfers.png")
+            t.screenshot(path=f"{sys.argv[1]}/cijfers.png", full_page=True)
         c.close()
 
         def spel(meld=False):
