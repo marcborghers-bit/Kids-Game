@@ -13,7 +13,7 @@ Rekenspel voor kinderen, in het Nederlands (nl-BE), Belgisch Frans en Engels. Ge
 
 ## Afspraken
 
-- Gegevens blijven op het toestel. Voeg geen tracking of externe bestanden toe. De enige uitzondering is `dienst/`: enkel voornaam, dag en maand van de verjaardag, en enkel na toestemming van een ouder, en anonieme dagtotalen (`/tel`) zonder iets dat naar een toestel of kind verwijst. Bewaar daar niets extra zonder `uitleg.html` en de tekst bij de toestemming aan te passen.
+- Gegevens blijven op het toestel. Voeg geen tracking of externe bestanden toe. De enige uitzondering is `dienst/`: enkel voornaam, dag en maand van de verjaardag, en enkel na toestemming van een ouder, en anonieme totalen per dag, maand en taal (`/tel`) zonder iets dat naar een toestel of kind verwijst. Bewaar daar niets extra zonder `uitleg.html` en de tekst bij de toestemming aan te passen.
 - Zet nooit namen, foto's of reservekopieën van kinderen in deze repository.
 - Bestaande gegevens op toestellen moeten blijven laden: behoud de IndexedDB-naam `getallenstraat`, de sleutel `stand` en de veldnamen in `p`, of zet ze om in `adopt()`.
 - Controleer teruggezette reservekopieën in `restore()`, ook voor nieuwe velden.

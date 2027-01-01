@@ -2,6 +2,7 @@
 // Bewaart zo weinig mogelijk: voornaam, dag en maand, en enkel als een ouder dat aanzet. IP-adressen worden niet opgeslagen.
 const SOORTEN = ['beer', 'vos', 'konijn'];
 const TELLERS = ['web', 'app', 'beurt']; // ook de kolommen van de tabel telling
+const TALEN = { nl: 'Nederlands', fr: 'Frans', en: 'Engels' }, PERIODES = ['dag', 'maand', 'ooit'];
 const MAX_JARIGEN = 12, MAX_KNUFFELS = 300, MAX_NIEUW = 300, GROEP = 30;
 const BEWAAR_KNUFFEL = 14, BEWAAR_KIND = 400; // dagen
 const PUSH = /^https:\/\/(fcm\.googleapis\.com|([\w-]+\.)*push\.apple\.com|([\w-]+\.)*push\.services\.mozilla\.com|([\w-]+\.)*notify\.windows\.com)\//;
@@ -152,27 +153,46 @@ const PADEN = {
 
   // telt er één bij het totaal van vandaag, zonder te bewaren van wie dat komt
   async '/tel'(env, b) {
+    if (b.wat === 'speler') return speler(env, b);
     if (!TELLERS.includes(b.wat)) throw new Fout(400, 'wat');
     await env.DB.prepare(`INSERT INTO telling (dag, ${b.wat}) VALUES (?, 1) ON CONFLICT (dag) DO UPDATE SET ${b.wat} = ${b.wat} + 1`).bind(nu()).run();
     return {};
   }
 };
 
+// een toestel speelt voor het eerst vandaag, deze maand of ooit. Dat houdt het toestel zelf bij, dus hier komt er enkel één bij per taal.
+async function speler(env, b) {
+  if (!Object.hasOwn(TALEN, String(b.taal)) || !Array.isArray(b.nieuw)) throw new Fout(400, 'speler');
+  const dag = nu(), wanneer = { dag, maand: dag.slice(0, 7), ooit: 'ooit' }, nieuw = PERIODES.filter(x => b.nieuw.includes(x));
+  if (!nieuw.length) throw new Fout(400, 'speler');
+  await env.DB.batch(nieuw.map(x => env.DB.prepare('INSERT INTO speler VALUES (?, ?, 1) ON CONFLICT (periode, taal) DO UPDATE SET aantal = aantal + 1').bind(wanneer[x], String(b.taal))));
+  return {};
+}
+
 /* overzicht voor de maker van het spel, enkel met de geheime code in het adres */
 async function cijfers(env, code) {
   const kop = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' };
   if (!code || code !== await env.DB.prepare("SELECT v FROM instelling WHERE k='cijfers'").first('v')) return new Response('Deze link klopt niet.', { status: 403, headers: { ...kop, 'Content-Type': 'text/plain; charset=utf-8' } });
-  const dag = nu(), [r, s] = await env.DB.batch([env.DB.prepare('SELECT * FROM telling WHERE dag > ? ORDER BY dag').bind(terug(dag, 60)),
-    env.DB.prepare('SELECT min(dag) AS dag, total(web) AS web, total(app) AS app, total(beurt) AS beurt FROM telling')]);
+  const dag = nu(), [r, s, q, e] = await env.DB.batch([env.DB.prepare('SELECT * FROM telling WHERE dag > ? ORDER BY dag').bind(terug(dag, 60)),
+    env.DB.prepare('SELECT min(dag) AS dag, total(web) AS web, total(app) AS app, total(beurt) AS beurt FROM telling'),
+    env.DB.prepare("SELECT * FROM speler WHERE length(periode) < 10 OR periode > ?").bind(terug(dag, 60)),
+    env.DB.prepare('SELECT min(periode) AS dag FROM speler WHERE length(periode) = 10')]);
   const per = Object.fromEntries(r.results.map(x => [x.dag, x])), som = s.results[0], getal = n => Math.round(n ?? 0).toLocaleString('nl-BE');
   const datum = (d, o) => new Date(d).toLocaleDateString('nl-BE', { timeZone: 'UTC', day: 'numeric', month: 'short', ...o });
-  const rij = (naam, x) => `<tr><th scope="row">${naam}</th>${TELLERS.map(k => `<td>${getal(x?.[k])}</td>`).join('')}</tr>`;
+  const spelers = {}; // periode → aantal per taal
+  for (const x of q.results) (spelers[x.periode] ??= {})[x.taal] = x.aantal;
+  const samen = x => Object.values(x ?? {}).reduce((a, n) => a + n, 0), periodes = Object.keys(spelers).sort(), begin = e.results[0].dag;
+  const cel = n => `<td>${n}</td>`, rij = (naam, x, sp) => `<tr><th scope="row">${naam}</th>${cel(sp)}${['beurt', 'web', 'app'].map(k => cel(getal(x?.[k]))).join('')}</tr>`;
+  const taalrij = (naam, x) => `<tr><th scope="row">${naam}</th>${cel(getal(samen(x)))}${Object.keys(TALEN).map(k => cel(getal(x?.[k]))).join('')}</tr>`;
+  const maanden = periodes.filter(x => x.length === 7).reverse().slice(0, 12).map(m => taalrij(new Date(m + '-01').toLocaleDateString('nl-BE', { timeZone: 'UTC', month: 'long', year: 'numeric' }), spelers[m])).join('');
   let rijen = '';
-  for (let i = 0; i < 60 && terug(dag, i) >= (som.dag ?? dag); i++) rijen += rij(i ? datum(terug(dag, i), { weekday: 'short' }) : 'Vandaag', per[terug(dag, i)]);
+  for (let i = 0; i < 60 && terug(dag, i) >= (som.dag ?? dag); i++) rijen += rij(i ? datum(terug(dag, i), { weekday: 'short' }) : 'Vandaag', per[terug(dag, i)], begin && terug(dag, i) >= begin ? getal(samen(spelers[terug(dag, i)])) : '–');
   return new Response(`<!DOCTYPE html><html lang="nl-BE"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cijfers van De Getallenstraat</title>
-<style>:root{color-scheme:light dark}body{font:17px/1.5 system-ui,sans-serif;max-width:640px;margin:auto;padding:16px;background:light-dark(#fff,#15303a);color:light-dark(#16323c,#f3fafb)}h1{font-size:26px;line-height:1.2;margin:8px 0}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:8px 4px;text-align:right;border-bottom:1px solid light-dark(#cfe0e3,#38606b)}th:first-child{text-align:left}thead th{vertical-align:bottom;line-height:1.2}tbody th{font-weight:400}tbody tr:first-child>*{font-weight:700;background:light-dark(#e3f3f4,#214753)}ul{padding-left:1.2em}</style>
-<h1>Cijfers van De Getallenstraat</h1><table><thead><tr><th scope="col">Dag</th><th scope="col">Nieuw in browser</th><th scope="col">Nieuw als app</th><th scope="col">Speelbeurten</th></tr></thead><tbody>${rij('Totaal' + (som.dag ? ` sinds ${datum(som.dag, { year: 'numeric' })}` : ''), som)}${rijen}</tbody></table>
-<ul><li><b>Nieuw in browser:</b> toestellen die het spel voor het eerst op de website openden.</li><li><b>Nieuw als app:</b> toestellen die het spel voor het eerst via het icoon op het beginscherm openden. Wie eerst de website opende, telt in allebei de kolommen.</li><li><b>Speelbeurt:</b> er is minstens één vraag beantwoord. Na een half uur zonder antwoord begint een nieuwe beurt.</li></ul>
+<style>:root{color-scheme:light dark}body{font:17px/1.5 system-ui,sans-serif;max-width:640px;margin:auto;padding:16px;background:light-dark(#fff,#15303a);color:light-dark(#16323c,#f3fafb)}h1{font-size:26px;line-height:1.2;margin:8px 0}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}h2{font-size:21px;margin:28px 0 4px}th,td{padding:8px 3px;text-align:right;border-bottom:1px solid light-dark(#cfe0e3,#38606b)}th:first-child{text-align:left}thead th{vertical-align:bottom;line-height:1.2;font-size:14px}tbody th{font-weight:400}tbody tr:first-child>*{font-weight:700;background:light-dark(#e3f3f4,#214753)}ul{padding-left:1.2em}</style>
+<h1>Cijfers van De Getallenstraat</h1>
+<h2>Verschillende spelers per taal</h2><table id="spelers"><thead><tr><th scope="col">Periode</th><th scope="col">Samen</th>${Object.values(TALEN).map(x => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${taalrij('Totaal', spelers.ooit)}${taalrij('Vandaag', spelers[dag])}${maanden}</tbody></table>
+<h2>Per dag</h2><table id="dagen"><thead><tr><th scope="col">Dag</th><th scope="col">Spelers</th><th scope="col">Speel&shy;beurten</th><th scope="col">Nieuw in browser</th><th scope="col">Nieuw als app</th></tr></thead><tbody>${rij('Totaal' + (som.dag ? ` sinds ${datum(som.dag, { year: 'numeric' })}` : ''), som, '–')}${rijen}</tbody></table>
+<ul><li><b>Speler:</b> een toestel waarop minstens één vraag beantwoord is${begin ? `, geteld sinds ${datum(begin, { year: 'numeric' })}` : ''}. Elk toestel telt één keer per dag, één keer per maand en één keer in het totaal, in de taal van dat moment. Tel de dagen dus niet op: wie elke dag speelt, staat bij elke dag.</li><li>Kinderen die een toestel delen, tellen als één speler. Wie op twee toestellen speelt, of op een iPhone in de browser én via het icoon, telt als twee.</li><li><b>Nieuw in browser:</b> toestellen die het spel voor het eerst op de website openden.</li><li><b>Nieuw als app:</b> toestellen die het spel voor het eerst via het icoon op het beginscherm openden. Wie eerst de website opende, telt in allebei de kolommen.</li><li><b>Speelbeurt:</b> er is minstens één vraag beantwoord. Na een half uur zonder antwoord begint een nieuwe beurt.</li></ul>
 <p>Het blijft een schatting. Verwijderen telt niet af, opnieuw installeren telt weer mee en spelen zonder internet telt niet mee.</p></html>`, { headers: kop });
 }
 
